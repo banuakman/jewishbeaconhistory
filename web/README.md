@@ -45,7 +45,7 @@ that were corrected during the move (Bernstein's Toy Store, the Tailors page).
 The site is deployed by Cloudflare Workers Builds from this repo. Settings in the
 Cloudflare dashboard (Worker `jewishbeaconhistory` → Settings → Build):
 
-- Root directory: `/web`
+- Root directory: `/web`, set for **both** production and preview builds (they are separate fields)
 - Build command: `npm run build`
 - Deploy command: `npx wrangler deploy` (reads `wrangler.jsonc`)
 - Production branch: `astro-rebuild` until the switch-over
