@@ -6,6 +6,8 @@
 {
   "name": "jewishbeaconhistory",
   "compatibility_date": "2026-12-03",
+  // needed for branch previews (`npx wrangler preview`); can stay empty
+  "previews": {},
   "assets": {
     "directory": "./web/dist",
     "html_handling": "auto-trailing-slash",
