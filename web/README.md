@@ -39,3 +39,16 @@ in each stop file.
 out of the old `src/App.js` and `public/images`. They only matter while the old
 app is still in the repo. `scripts/content-overrides.json` records the pages
 that were corrected during the move (Bernstein's Toy Store, the Tailors page).
+
+## Hosting (Cloudflare)
+
+The site is deployed by Cloudflare Workers Builds from this repo. Settings in the
+Cloudflare dashboard (Worker `jewishbeaconhistory` → Settings → Build):
+
+- Root directory: `/web`
+- Build command: `npm run build`
+- Deploy command: `npx wrangler deploy` (reads `wrangler.jsonc`)
+- Production branch: `astro-rebuild` until the switch-over
+
+`public/_headers` sets caching: hashed files in `/_astro/` are cached for a year,
+and the service worker is always re-checked.
