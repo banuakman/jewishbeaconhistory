@@ -3,7 +3,7 @@
 // Build settings (root directory, build command, branches) live in the
 // Cloudflare dashboard; see the setup notes in the project files.
 {
-  "name": "jewish-beacon-history-walk",
+  "name": "jewishbeaconhistory",
   "compatibility_date": "2026-12-03",
   "assets": {
     "directory": "./dist",
