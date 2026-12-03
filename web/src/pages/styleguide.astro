@@ -10,8 +10,8 @@ import ProgressBar from "../components/ProgressBar.astro";
 const palette = [
   ["--tan-500", "#816638", "Brand tan: headings, links, primary buttons"],
   ["--tan-700", "#5e4a28", "Hover and pressed tan"],
-  ["--orange-500", "#e86c4f", "Brand orange: current pin, chevrons, accents. Not for text."],
-  ["--orange-700", "#c63b1a", "Orange for text and buttons"],
+  ["--orange-500", "#e86c4f", "Brand orange: chevrons and small accents. Not for text."],
+  ["--orange-700", "#c63b1a", "Orange for text, buttons and the current-stop pin"],
   ["--blue-500", "#2f86d6", "Route line, focus ring"],
   ["--blue-700", "#2572b9", "Stop pins and number badges"],
   ["--gray-900", "#212529", "Body text"],
@@ -22,14 +22,14 @@ const palette = [
 ];
 const roles = [
   "--color-text", "--color-text-muted", "--color-heading", "--color-link", "--color-primary",
-  "--color-primary-hover", "--color-accent", "--color-accent-strong", "--color-stop", "--color-route",
+  "--color-primary-hover", "--color-accent", "--color-accent-strong", "--color-stop", "--color-stop-current", "--color-route",
   "--color-partner", "--color-surface", "--color-surface-sunken", "--color-border", "--color-focus",
 ];
 const textSizes = ["--text-xs", "--text-sm", "--text-base", "--text-lg", "--text-xl", "--text-2xl"];
 const spaces = ["--space-1", "--space-2", "--space-3", "--space-4", "--space-5", "--space-6", "--space-7", "--space-8"];
 const contrast = [
   { name: "Orange today", hex: "#e86c4f", ratio: "3.1 : 1", pass: false },
-  { name: "Orange for text", hex: "#c63b1a", ratio: "5.2 : 1", pass: true },
+  { name: "Orange for text and current pin", hex: "#c63b1a", ratio: "5.2 : 1", pass: true },
   { name: "Blue today", hex: "#2f86d6", ratio: "3.8 : 1", pass: false },
   { name: "Blue for pins and badges", hex: "#2572b9", ratio: "5.0 : 1", pass: true },
 ];

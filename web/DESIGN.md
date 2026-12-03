@@ -7,8 +7,8 @@ You can see all of it on one page: run the site and open `/styleguide/`.
 
 - **Headings** in Lora, tan. **Body text** in Roboto, near-black.
 - **Tan** (`#816638`) is the main colour: headings, links and primary buttons.
-- **Orange** (`#e86c4f`) is the accent: the current stop on the map, chevrons, small highlights.
-- **Blue** is for the map: stop pins, number badges and the dotted route.
+- **Orange** is the accent: chevrons and small highlights in bright orange (`#e86c4f`), and the current stop on the map in a deeper orange (`#c63b1a`) so its number stays readable.
+- **Blue** is for the map: stop pins and number badges in `#2572b9`, the dotted route in a lighter blue.
 - A warm **sand** background for soft panels (the audio guide), with sand borders.
 
 ## Rules

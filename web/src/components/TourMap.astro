@@ -128,7 +128,7 @@ const partners = (await getCollection("partners")).map((p) => ({
     border: 2.5px solid var(--color-text-inverse); box-shadow: 0 1px 5px rgba(0, 0, 0, 0.35);
   }
   .tour-map :global(.pin-partner span) { background: var(--color-partner); font-size: 10.5px; letter-spacing: 0.02em; }
-  .tour-map :global(.pin-current span) { background: var(--color-accent); transform: scale(1.2); }
-  .tour-map :global(.pin:hover span), .tour-map :global(.pin:focus-visible span) { background: var(--color-accent); }
+  .tour-map :global(.pin-current span) { background: var(--color-stop-current); transform: scale(1.2); }
+  .tour-map :global(.pin:hover span), .tour-map :global(.pin:focus-visible span) { background: var(--color-stop-current); }
   .tour-map :global(.pin:focus-visible) { outline: 3px solid #000; outline-offset: 2px; border-radius: 50%; }
 </style>

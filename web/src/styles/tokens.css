@@ -7,8 +7,8 @@
   /* ---- Palette (raw values; use the role tokens below instead) ---- */
   --tan-500: #816638;    /* brand tan: headings, links, primary buttons */
   --tan-700: #5e4a28;    /* pressed / hover tan */
-  --orange-500: #e86c4f; /* brand orange: pins, chevrons, accents (not for text) */
-  --orange-700: #c63b1a; /* orange that is dark enough for text and buttons */
+  --orange-500: #e86c4f; /* brand orange: chevrons, accents (not for text) */
+  --orange-700: #c63b1a; /* orange for text, buttons and the current-stop pin */
   --blue-500: #2f86d6;   /* route line, focus ring */
   --blue-700: #2572b9;   /* stop pins and badges with white numbers */
   --gray-900: #212529;
@@ -29,6 +29,7 @@
   --color-accent: var(--orange-500);
   --color-accent-strong: var(--orange-700);
   --color-stop: var(--blue-700);
+  --color-stop-current: var(--orange-700); /* the stop you are on, on the map */
   --color-route: var(--blue-500);
   --color-partner: var(--tan-500);
   --color-surface: var(--white);
