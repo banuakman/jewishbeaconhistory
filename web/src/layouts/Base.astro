@@ -3,6 +3,7 @@ import "../styles/global.css";
 import { pwaInfo } from "virtual:pwa-info";
 import { ClientRouter } from "astro:transitions";
 import MiniPlayer from "../components/MiniPlayer.astro";
+import FirstVisit from "../components/FirstVisit.astro";
 import Header from "../components/Header.astro";
 import UpdatePrompt from "../components/UpdatePrompt.astro";
 
@@ -54,10 +55,12 @@ const canonical = new URL(Astro.url.pathname, Astro.site);
     <footer class="site-footer">
       <div class="wrap">
         Produced by the Beacon Hebrew Alliance and the Beacon Historical Society.{" "}
-        <a href="/credits/">Credits</a> · <a href="/#offline">Save the tour for offline</a>
+        <a href="/credits/">Credits</a> · <a href="/#offline">Save the tour for offline</a> ·{" "}
+        <a href="#" data-how-it-works>How this works</a>
       </div>
     </footer>
     <div transition:persist="update-prompt"><UpdatePrompt /></div>
     <div transition:persist="audio-player"><MiniPlayer /></div>
+    <div transition:persist="first-visit"><FirstVisit /></div>
   </body>
 </html>
