@@ -47,7 +47,7 @@ Cloudflare dashboard (Worker `jewishbeaconhistory` → Settings → Build):
 
 - Root directory: `/web`, set for **both** production and preview builds (they are separate fields)
 - Build command: `npm run build`
-- Deploy command: `npx wrangler deploy` (reads `wrangler.jsonc`)
+- Deploy command: `npx wrangler deploy` (reads `wrangler.jsonc`); preview builds use the preview command `npx wrangler preview`
 - Production branch: `astro-rebuild` until the switch-over
 
 `public/_headers` sets caching: hashed files in `/_astro/` are cached for a year,
