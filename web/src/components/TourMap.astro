@@ -1,0 +1,133 @@
+---
+// Interactive map of the walk. Pins come straight from the content files,
+// so adding or moving a stop never means editing this component.
+import { getCollection } from "astro:content";
+
+interface Props {
+  focus?: number; // stop number to centre on (used on stop pages)
+  compact?: boolean;
+}
+const { focus, compact = false } = Astro.props;
+
+const stops = (await getCollection("stops"))
+  .sort((a, b) => a.data.number - b.data.number)
+  .map((s) => ({
+    kind: "stop",
+    label: String(s.data.number),
+    title: `Stop ${s.data.number}: ${s.data.title}`,
+    href: `/stops/${s.data.number}/`,
+    lat: s.data.lat,
+    lng: s.data.lng,
+  }));
+const partners = (await getCollection("partners")).map((p) => ({
+  kind: "partner",
+  label: p.data.shortName,
+  title: p.data.title,
+  href: `/${p.id}/`,
+  lat: p.data.lat,
+  lng: p.data.lng,
+}));
+---
+<div class:list={["tour-map", { compact }]}>
+  <div
+    class="canvas"
+    data-tour-map
+    data-points={JSON.stringify([...stops, ...partners])}
+    data-focus={focus}
+    role="region"
+    aria-label="Map of the tour stops along Main Street"
+  >
+  </div>
+  <button type="button" class="button locate" data-locate>Show my location</button>
+  <p class="locate-msg" role="status" data-locate-msg></p>
+</div>
+
+<script>
+  import L from "leaflet";
+  import "leaflet/dist/leaflet.css";
+
+  type Point = { kind: string; label: string; title: string; href: string; lat: number; lng: number };
+
+  for (const el of document.querySelectorAll<HTMLElement>("[data-tour-map]")) {
+    const points: Point[] = JSON.parse(el.dataset.points ?? "[]");
+    const focus = el.dataset.focus;
+    const stops = points.filter((p) => p.kind === "stop");
+    const map = L.map(el, { scrollWheelZoom: false });
+
+    L.tileLayer("https://tiles.stadiamaps.com/tiles/alidade_smooth/{z}/{x}/{y}{r}.png", {
+      maxZoom: 20,
+      attribution:
+        '&copy; <a href="https://stadiamaps.com/">Stadia Maps</a> &copy; <a href="https://openmaptiles.org/">OpenMapTiles</a> &copy; <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a>',
+    }).addTo(map);
+
+    // the walking route, west to east
+    L.polyline(stops.map((s) => [s.lat, s.lng] as [number, number]), {
+      color: "#2f86d6", weight: 3, opacity: 0.55, dashArray: "2 8", lineCap: "round", interactive: false,
+    }).addTo(map);
+
+    for (const p of points) {
+      const current = p.kind === "stop" && p.label === focus;
+      const marker = L.marker([p.lat, p.lng], {
+        title: p.title,
+        alt: p.title,
+        keyboard: true,
+        zIndexOffset: current ? 1000 : 0,
+        icon: L.divIcon({
+          className: `pin pin-${p.kind}${current ? " pin-current" : ""}`,
+          html: `<span>${p.label}</span>`,
+          iconSize: [34, 34],
+          iconAnchor: [17, 17],
+        }),
+      }).addTo(map);
+      marker.on("click", () => (window.location.href = p.href));
+      marker.on("keypress", (e: any) => {
+        if (e.originalEvent?.key === "Enter") window.location.href = p.href;
+      });
+    }
+
+    const focused = stops.find((s) => s.label === focus);
+    if (focused) map.setView([focused.lat, focused.lng], 16);
+    else map.fitBounds(L.latLngBounds(points.map((p) => [p.lat, p.lng] as [number, number])), { padding: [28, 28] });
+
+    // Location is only requested when the visitor asks for it.
+    const root = el.parentElement!;
+    const btn = root.querySelector<HTMLButtonElement>("[data-locate]");
+    const msg = root.querySelector<HTMLElement>("[data-locate-msg]");
+    let you: L.CircleMarker | undefined;
+    btn?.addEventListener("click", () => {
+      if (msg) msg.textContent = "Finding you…";
+      map.locate({ enableHighAccuracy: true, watch: true });
+    });
+    map.on("locationfound", (e) => {
+      if (msg) msg.textContent = "";
+      if (!you) {
+        you = L.circleMarker(e.latlng, { radius: 8, color: "#fff", weight: 3, fillColor: "#1a73e8", fillOpacity: 1 }).addTo(map);
+        if (map.getBounds().pad(0.5).contains(e.latlng)) map.panTo(e.latlng);
+        else if (msg) msg.textContent = "You are away from Main Street right now, so the map stays on the tour.";
+      } else you.setLatLng(e.latlng);
+    });
+    map.on("locationerror", () => {
+      if (msg) msg.textContent = "Location isn’t available. You can still follow the numbered stops.";
+    });
+  }
+</script>
+
+<style>
+  .tour-map { position: relative; }
+  .canvas { height: min(70vh, 560px); min-height: 360px; background: var(--wash); z-index: 0; }
+  .compact .canvas { height: 260px; min-height: 0; border-radius: 12px; }
+  .locate { position: absolute; right: 0.75rem; top: 0.75rem; z-index: 500; box-shadow: 0 1px 6px rgba(0, 0, 0, 0.2); font-size: 0.9rem; min-height: 40px; }
+  .locate-msg { margin: 0.4rem 0 0; font-size: 0.9rem; color: var(--muted); min-height: 0; }
+  .locate-msg:empty { display: none; }
+
+  .tour-map :global(.pin) { background: none; border: none; }
+  .tour-map :global(.pin span) {
+    display: grid; place-items: center; width: 34px; height: 34px; border-radius: 50%;
+    background: var(--pin); color: #fff; font: 700 14px/1 var(--sans);
+    border: 2.5px solid #fff; box-shadow: 0 1px 5px rgba(0, 0, 0, 0.35);
+  }
+  .tour-map :global(.pin-partner span) { background: var(--tan); font-size: 10.5px; letter-spacing: 0.02em; }
+  .tour-map :global(.pin-current span) { background: var(--orange); transform: scale(1.2); }
+  .tour-map :global(.pin:hover span), .tour-map :global(.pin:focus-visible span) { background: var(--orange); }
+  .tour-map :global(.pin:focus-visible) { outline: 3px solid #000; outline-offset: 2px; border-radius: 50%; }
+</style>

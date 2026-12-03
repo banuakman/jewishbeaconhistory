@@ -1,0 +1,51 @@
+---
+import { getCollection, getEntry, render } from "astro:content";
+import Base from "../layouts/Base.astro";
+import TourMap from "../components/TourMap.astro";
+
+const stops = (await getCollection("stops")).sort((a, b) => a.data.number - b.data.number);
+const partners = await getCollection("partners");
+const home = await getEntry("pages", "home");
+const { Content } = await render(home!);
+---
+<Base title="Jewish Beacon History Walk">
+  <div class="wrap">
+    <div class="intro">
+      <h1>Jewish Beacon History Walk</h1>
+      <p class="lede">
+        A free self-guided walk along Main Street in Beacon, NY. Ten stops, about a mile, with an audio
+        guide and historical photos at each one.
+      </p>
+      <p><a class="button primary" href="/stops/1/">Start at stop 1</a></p>
+    </div>
+  </div>
+
+  <div class="wrap map-wrap">
+    <TourMap />
+  </div>
+
+  <div class="wrap">
+    <h2 id="stops">Tour stops</h2>
+    <ol class="link-list">
+      {stops.map((s) => (
+        <li><a href={`/stops/${s.data.number}/`}><span class="num">{s.data.number}</span>{s.data.title}</a></li>
+      ))}
+    </ol>
+    <ul class="link-list partners">
+      {partners.map((p) => (
+        <li><a href={`/${p.id}/`}>{p.data.title}</a></li>
+      ))}
+    </ul>
+
+    <h2>About the walk</h2>
+    <div class="prose"><Content /></div>
+  </div>
+</Base>
+
+<style>
+  .intro { padding: 1.5rem 0 1rem; }
+  .lede { font-size: 1.15rem; max-width: 46ch; margin: 0 0 1rem; }
+  .map-wrap { padding: 0; }
+  @media (min-width: 1056px) { .map-wrap { padding: 0 1rem; } }
+  .partners { border-top: none; }
+</style>

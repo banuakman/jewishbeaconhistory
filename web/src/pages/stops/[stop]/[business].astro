@@ -1,0 +1,49 @@
+---
+import { getCollection, render } from "astro:content";
+import Base from "../../../layouts/Base.astro";
+import Gallery from "../../../components/Gallery.astro";
+import AudioGuide from "../../../components/AudioGuide.astro";
+
+export async function getStaticPaths() {
+  const all = await getCollection("businesses");
+  const stops = await getCollection("stops");
+  return all.map((entry) => {
+    const [stop, business] = entry.id.split("/");
+    const siblings = all
+      .filter((b) => b.data.stop === entry.data.stop && b.id !== entry.id)
+      .sort((a, b) => a.data.order - b.data.order);
+    const hub = stops.find((s) => s.data.number === entry.data.stop)!;
+    return { params: { stop, business }, props: { entry, siblings, hub } };
+  });
+}
+const { entry, siblings, hub } = Astro.props;
+const { title, photos, audio } = entry.data;
+const { Content } = await render(entry);
+const hubHref = `/stops/${hub.data.number}/`;
+---
+<Base title={title} description={`${title}: part of stop ${hub.data.number}, ${hub.data.title}, on the Jewish Beacon History Walk.`}>
+  <div class="wrap">
+    <p class="eyebrow"><a href="/">Map</a> · <a href={hubHref}>Stop {hub.data.number}: {hub.data.title}</a></p>
+    <h1>{title}</h1>
+    <Gallery photos={photos} label={title} />
+    <AudioGuide file={audio} label={`Audio for ${title}`} />
+    <div class="prose"><Content /></div>
+
+    {siblings.length > 0 && (
+      <section aria-labelledby="more">
+        <h2 id="more">More at stop {hub.data.number}</h2>
+        <ul class="link-list">
+          {siblings.map((b) => (
+            <li><a href={`/stops/${b.id}/`}>{b.data.listLabel}</a></li>
+          ))}
+        </ul>
+      </section>
+    )}
+    <p class="back"><a class="button" href={hubHref}>‹ Back to stop {hub.data.number}</a></p>
+  </div>
+</Base>
+
+<style>
+  .prose { margin-top: 1.25rem; }
+  .back { margin-top: 2rem; }
+</style>

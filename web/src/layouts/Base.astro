@@ -1,0 +1,55 @@
+---
+import "../styles/global.css";
+import { pwaInfo } from "virtual:pwa-info";
+import Header from "../components/Header.astro";
+import UpdatePrompt from "../components/UpdatePrompt.astro";
+
+interface Props {
+  title: string;
+  description?: string;
+  image?: string; // absolute path of a share image
+}
+const siteName = "Jewish Beacon History Walk";
+const {
+  title,
+  description = "A free self-guided walking tour of the Jewish businesses that once lined Main Street in Beacon, NY, with audio, historical photos and an interactive map.",
+  image,
+} = Astro.props;
+const fullTitle = title === siteName ? siteName : `${title} · ${siteName}`;
+const canonical = new URL(Astro.url.pathname, Astro.site);
+---
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>{fullTitle}</title>
+    <meta name="description" content={description} />
+    <link rel="canonical" href={canonical} />
+    <meta property="og:type" content="website" />
+    <meta property="og:site_name" content={siteName} />
+    <meta property="og:title" content={title} />
+    <meta property="og:description" content={description} />
+    <meta property="og:url" content={canonical} />
+    {image && <meta property="og:image" content={new URL(image, Astro.site)} />}
+    <meta name="twitter:card" content={image ? "summary_large_image" : "summary"} />
+    <meta name="theme-color" content="#816638" />
+    <link rel="icon" href="/favicon.svg" type="image/svg+xml" />
+    <link rel="apple-touch-icon" href="/icons/apple-touch-icon.png" />
+    {pwaInfo && <Fragment set:html={pwaInfo.webManifest.linkTag} />}
+  </head>
+  <body>
+    <a class="skip-link" href="#main">Skip to content</a>
+    <Header />
+    <main id="main">
+      <slot />
+    </main>
+    <footer class="site-footer">
+      <div class="wrap">
+        Produced by the Beacon Hebrew Alliance and the Beacon Historical Society.{" "}
+        <a href="/credits/">Credits</a>
+      </div>
+    </footer>
+    <UpdatePrompt />
+  </body>
+</html>

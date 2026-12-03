@@ -1,0 +1,69 @@
+---
+import { getCollection, render } from "astro:content";
+import Base from "../../../layouts/Base.astro";
+import Gallery from "../../../components/Gallery.astro";
+import AudioGuide from "../../../components/AudioGuide.astro";
+import TourMap from "../../../components/TourMap.astro";
+
+export async function getStaticPaths() {
+  const stops = (await getCollection("stops")).sort((a, b) => a.data.number - b.data.number);
+  return stops.map((entry, i) => ({
+    params: { stop: String(entry.data.number) },
+    props: { entry, prev: stops[i - 1], next: stops[i + 1], total: stops.length },
+  }));
+}
+const { entry, prev, next, total } = Astro.props;
+const { number, title, photos, audio } = entry.data;
+const { Content } = await render(entry);
+
+const businesses = (await getCollection("businesses", (b) => b.data.stop === number)).sort(
+  (a, b) => a.data.order - b.data.order,
+);
+const partners = await getCollection("partners", (p) => entry.data.partners.includes(p.id));
+const description = entry.body?.replace(/\s+/g, " ").trim().slice(0, 155);
+---
+<Base title={`Stop ${number}: ${title}`} description={description}>
+  <div class="wrap">
+    <p class="eyebrow"><a href="/">Map</a> · Stop {number} of {total}</p>
+    <h1>{title}</h1>
+    <Gallery photos={photos} label={title} />
+    <AudioGuide file={audio} label={`Audio guide for stop ${number}, ${title}`} />
+    <div class="prose"><Content /></div>
+
+    {(businesses.length > 0 || partners.length > 0) && (
+      <section aria-labelledby="biz">
+        <h2 id="biz">Jewish businesses at this stop</h2>
+        <ul class="link-list">
+          {businesses.map((b) => (
+            <li><a href={`/stops/${b.id}/`}>{b.data.listLabel}</a></li>
+          ))}
+          {partners.map((p) => (
+            <li><a href={`/${p.id}/`}>{p.data.title}</a></li>
+          ))}
+        </ul>
+      </section>
+    )}
+
+    <nav class="stop-nav" aria-label="Tour stops">
+      {prev ? (
+        <a class="button" href={`/stops/${prev.data.number}/`} rel="prev">‹ Stop {prev.data.number}<span class="t">: {prev.data.title}</span></a>
+      ) : <span></span>}
+      {next ? (
+        <a class="button primary" href={`/stops/${next.data.number}/`} rel="next">Stop {next.data.number}<span class="t">: {next.data.title}</span> ›</a>
+      ) : (
+        <a class="button primary" href="/">Back to the map</a>
+      )}
+    </nav>
+
+    <h2>Where you are</h2>
+    <TourMap focus={number} compact />
+  </div>
+</Base>
+
+<style>
+  .prose { margin-top: 1.25rem; }
+  .stop-nav { display: flex; justify-content: space-between; gap: 0.75rem; margin: 2rem 0 0; }
+  .stop-nav .button { max-width: 48%; }
+  .stop-nav .t { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  @media (max-width: 40rem) { .stop-nav .t { display: none; } }
+</style>
