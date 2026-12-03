@@ -1,4 +1,5 @@
 ---
+import Card from "./Card.astro";
 interface Props {
   file?: string;
   label: string;
@@ -6,14 +7,12 @@ interface Props {
 const { file, label } = Astro.props;
 ---
 {file && (
-  <div class="audio">
-    <p id="audio-label">Audio guide</p>
+  <Card label="Audio guide" labelId="audio-label" class="audio">
     <audio controls preload="metadata" src={`/audio/${file}`} aria-labelledby="audio-label" aria-description={label}></audio>
-  </div>
+  </Card>
 )}
 
 <style>
-  .audio { margin: 1.25rem 0 0.5rem; padding: 0.75rem 1rem; background: var(--wash); border-radius: 12px; max-width: 34rem; }
-  .audio p { margin: 0 0 0.4rem; font-size: 0.8rem; letter-spacing: 0.04em; text-transform: uppercase; color: var(--muted); }
+  :global(.card.audio) { margin: var(--space-5) 0 var(--space-2); max-width: 34rem; }
   audio { width: 100%; display: block; }
 </style>

@@ -1,0 +1,16 @@
+---
+// A labelled progress bar. Scripts update it by setting `value` on the
+// <progress> element and the text of [data-progress-status].
+interface Props {
+  label: string;
+  value?: number; // 0–100; leave out for an indeterminate bar
+  status?: string; // right-hand text, e.g. "12 of 40 MB"
+  id?: string;
+}
+const { label, value, status = "", id } = Astro.props;
+const labelId = id ? `${id}-label` : undefined;
+---
+<div class="progress" id={id}>
+  <div class="progress-label"><span id={labelId}>{label}</span><span data-progress-status>{status}</span></div>
+  <progress max="100" value={value} aria-labelledby={labelId}></progress>
+</div>

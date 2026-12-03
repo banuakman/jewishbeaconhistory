@@ -4,6 +4,7 @@ import Base from "../../../layouts/Base.astro";
 import Gallery from "../../../components/Gallery.astro";
 import AudioGuide from "../../../components/AudioGuide.astro";
 import TourMap from "../../../components/TourMap.astro";
+import Button from "../../../components/Button.astro";
 
 export async function getStaticPaths() {
   const stops = (await getCollection("stops")).sort((a, b) => a.data.number - b.data.number);
@@ -46,12 +47,12 @@ const description = entry.body?.replace(/\s+/g, " ").trim().slice(0, 155);
 
     <nav class="stop-nav" aria-label="Tour stops">
       {prev ? (
-        <a class="button" href={`/stops/${prev.data.number}/`} rel="prev">‹ Stop {prev.data.number}<span class="t">: {prev.data.title}</span></a>
+        <Button href={`/stops/${prev.data.number}/`} rel="prev">‹ Stop {prev.data.number}<span class="t">: {prev.data.title}</span></Button>
       ) : <span></span>}
       {next ? (
-        <a class="button primary" href={`/stops/${next.data.number}/`} rel="next">Stop {next.data.number}<span class="t">: {next.data.title}</span> ›</a>
+        <Button variant="primary" href={`/stops/${next.data.number}/`} rel="next">Stop {next.data.number}<span class="t">: {next.data.title}</span> ›</Button>
       ) : (
-        <a class="button primary" href="/">Back to the map</a>
+        <Button variant="primary" href="/">Back to the map</Button>
       )}
     </nav>
 
@@ -61,9 +62,9 @@ const description = entry.body?.replace(/\s+/g, " ").trim().slice(0, 155);
 </Base>
 
 <style>
-  .prose { margin-top: 1.25rem; }
-  .stop-nav { display: flex; justify-content: space-between; gap: 0.75rem; margin: 2rem 0 0; }
-  .stop-nav .button { max-width: 48%; }
+  .prose { margin-top: var(--space-5); }
+  .stop-nav { display: flex; justify-content: space-between; gap: var(--space-3); margin: var(--space-7) 0 0; }
+  .stop-nav :global(.button) { max-width: 48%; }
   .stop-nav .t { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
   @media (max-width: 40rem) { .stop-nav .t { display: none; } }
 </style>

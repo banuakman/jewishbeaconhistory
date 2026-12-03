@@ -1,0 +1,23 @@
+---
+// A message with optional action buttons. "floating" pins it to the bottom of
+// the screen (used for "new version available"); otherwise it sits in the page.
+// Put the text in the default slot and buttons in slot="actions".
+interface Props {
+  floating?: boolean;
+  hidden?: boolean;
+  live?: boolean; // announce to screen readers when it appears
+  class?: string;
+  [key: `data-${string}`]: string | boolean | undefined;
+}
+const { floating = false, hidden = false, live = false, class: extra, ...rest } = Astro.props;
+---
+<div
+  class:list={["notice", { floating }, extra]}
+  role={live ? "status" : undefined}
+  aria-live={live ? "polite" : undefined}
+  hidden={hidden}
+  {...rest}
+>
+  <div class="notice-body"><slot /></div>
+  {Astro.slots.has("actions") && <div class="notice-actions"><slot name="actions" /></div>}
+</div>

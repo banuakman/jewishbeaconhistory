@@ -1,5 +1,6 @@
 ---
 import { getCollection } from "astro:content";
+import StopBadge from "./StopBadge.astro";
 const stops = (await getCollection("stops")).sort((a, b) => a.data.number - b.data.number);
 const partners = await getCollection("partners");
 const here = Astro.url.pathname;
@@ -15,7 +16,7 @@ const here = Astro.url.pathname;
           {stops.map((s) => (
             <li>
               <a href={`/stops/${s.data.number}/`} aria-current={here === `/stops/${s.data.number}/` ? "page" : undefined}>
-                <span class="n">{s.data.number}</span>{s.data.title}
+                <StopBadge number={s.data.number} size="small" />{s.data.title}
               </a>
             </li>
           ))}
@@ -46,16 +47,16 @@ const here = Astro.url.pathname;
 </script>
 
 <style>
-  .site-header { border-bottom: 1px solid var(--line); background: var(--paper); position: sticky; top: 0; z-index: 1100; }
+  .site-header { border-bottom: 1px solid var(--color-border); background: var(--color-surface); position: sticky; top: 0; z-index: var(--z-header); }
   .bar { display: flex; align-items: center; justify-content: space-between; gap: 0.75rem; min-height: 52px; }
-  .brand { font-family: var(--serif); font-weight: 600; font-size: 1.05rem; color: var(--ink); text-decoration: none; }
+  .brand { font-family: var(--font-serif); font-weight: 600; font-size: 1.05rem; color: var(--color-text); text-decoration: none; }
   nav { display: flex; align-items: center; gap: 0.25rem; }
   nav > a, summary {
     display: inline-flex; align-items: center; min-height: 44px; padding: 0 0.6rem;
-    color: var(--ink); text-decoration: none; cursor: pointer; border-radius: 6px; white-space: nowrap;
+    color: var(--color-text); text-decoration: none; cursor: pointer; border-radius: 6px; white-space: nowrap;
   }
-  nav > a:hover, summary:hover { background: var(--wash); }
-  nav > a[aria-current="page"] { color: var(--tan); font-weight: 500; }
+  nav > a:hover, summary:hover { background: var(--color-surface-sunken); }
+  nav > a[aria-current="page"] { color: var(--color-primary); font-weight: 500; }
   summary { list-style: none; }
   summary::-webkit-details-marker { display: none; }
   summary::after { content: ""; width: 0.45em; height: 0.45em; margin-left: 0.5em; border-right: 2px solid; border-bottom: 2px solid; transform: translateY(-2px) rotate(45deg); }
@@ -65,13 +66,12 @@ const here = Astro.url.pathname;
     position: absolute; right: 0; top: calc(100% + 4px);
     width: min(22rem, calc(100vw - 2rem)); max-height: calc(100vh - 80px); overflow: auto;
     margin: 0; padding: 0.4rem; list-style: none;
-    background: var(--paper); border: 1px solid var(--line); border-radius: 10px;
-    box-shadow: 0 10px 30px rgba(0, 0, 0, 0.12);
+    background: var(--color-surface); border: 1px solid var(--color-border); border-radius: 10px;
+    box-shadow: var(--shadow-lg);
   }
-  .stops-menu li a { display: flex; align-items: center; gap: 0.65rem; min-height: 44px; padding: 0.35rem 0.5rem; color: var(--ink); text-decoration: none; border-radius: 6px; }
-  .stops-menu li a:hover, .stops-menu li a[aria-current="page"] { background: var(--wash); }
-  .stops-menu .n { flex: none; width: 1.7rem; height: 1.7rem; border-radius: 50%; display: grid; place-items: center; background: var(--pin); color: #fff; font-size: 0.8rem; font-weight: 700; }
-  .stops-menu .partner { border-top: 1px solid var(--line); }
+  .stops-menu li a { display: flex; align-items: center; gap: 0.65rem; min-height: 44px; padding: 0.35rem 0.5rem; color: var(--color-text); text-decoration: none; border-radius: 6px; }
+  .stops-menu li a:hover, .stops-menu li a[aria-current="page"] { background: var(--color-surface-sunken); }
+  .stops-menu .partner { border-top: 1px solid var(--color-border); }
   .stops-menu .partner a { padding-left: 0.6rem; }
   @media (max-width: 30rem) {
     .brand { font-size: 0.95rem; line-height: 1.2; }

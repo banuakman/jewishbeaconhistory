@@ -8,12 +8,14 @@ interface Props {
   title: string;
   description?: string;
   image?: string; // absolute path of a share image
+  noindex?: boolean; // keep the page out of search engines
 }
 const siteName = "Jewish Beacon History Walk";
 const {
   title,
   description = "A free self-guided walking tour of the Jewish businesses that once lined Main Street in Beacon, NY, with audio, historical photos and an interactive map.",
   image,
+  noindex = false,
 } = Astro.props;
 const fullTitle = title === siteName ? siteName : `${title} · ${siteName}`;
 const canonical = new URL(Astro.url.pathname, Astro.site);
@@ -26,6 +28,7 @@ const canonical = new URL(Astro.url.pathname, Astro.site);
     <title>{fullTitle}</title>
     <meta name="description" content={description} />
     <link rel="canonical" href={canonical} />
+    {noindex && <meta name="robots" content="noindex" />}
     <meta property="og:type" content="website" />
     <meta property="og:site_name" content={siteName} />
     <meta property="og:title" content={title} />
@@ -33,7 +36,7 @@ const canonical = new URL(Astro.url.pathname, Astro.site);
     <meta property="og:url" content={canonical} />
     {image && <meta property="og:image" content={new URL(image, Astro.site)} />}
     <meta name="twitter:card" content={image ? "summary_large_image" : "summary"} />
-    <meta name="theme-color" content="#816638" />
+    <meta name="theme-color" content="#816638" /><!-- = --tan-500 -->
     <link rel="icon" href="/favicon.svg" type="image/svg+xml" />
     <link rel="apple-touch-icon" href="/icons/apple-touch-icon.png" />
     {pwaInfo && <Fragment set:html={pwaInfo.webManifest.linkTag} />}
