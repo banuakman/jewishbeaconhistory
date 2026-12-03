@@ -48,6 +48,7 @@ const { photos, label } = Astro.props;
 )}
 
 <script>
+  document.addEventListener("astro:page-load", () => {
   for (const g of document.querySelectorAll<HTMLElement>("[data-gallery]")) {
     const track = g.querySelector<HTMLElement>("[data-track]")!;
     const prev = g.querySelector<HTMLButtonElement>("[data-prev]");
@@ -67,6 +68,7 @@ const { photos, label } = Astro.props;
     });
     sync();
   }
+  });
 </script>
 
 <style>

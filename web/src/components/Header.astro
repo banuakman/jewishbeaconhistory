@@ -31,19 +31,20 @@ const here = Astro.url.pathname;
 </header>
 
 <script>
-  // Close the stops menu on Escape or when clicking elsewhere.
-  const menu = document.querySelector<HTMLDetailsElement>(".stops-menu");
-  if (menu) {
-    document.addEventListener("keydown", (e) => {
-      if (e.key === "Escape" && menu.open) {
-        menu.open = false;
-        menu.querySelector("summary")?.focus();
-      }
-    });
-    document.addEventListener("click", (e) => {
-      if (menu.open && !menu.contains(e.target as Node)) menu.open = false;
-    });
-  }
+  // Close the stops menu on Escape or when clicking elsewhere. The header is
+  // replaced on every page change, so look the menu up each time.
+  const menu = () => document.querySelector<HTMLDetailsElement>(".stops-menu");
+  document.addEventListener("keydown", (e) => {
+    const m = menu();
+    if (e.key === "Escape" && m?.open) {
+      m.open = false;
+      m.querySelector("summary")?.focus();
+    }
+  });
+  document.addEventListener("click", (e) => {
+    const m = menu();
+    if (m?.open && !m.contains(e.target as Node)) m.open = false;
+  });
 </script>
 
 <style>

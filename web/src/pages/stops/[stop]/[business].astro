@@ -27,7 +27,7 @@ const hubHref = `/stops/${hub.data.number}/`;
     <p class="eyebrow"><a href="/">Map</a> · <a href={hubHref}>Stop {hub.data.number}: {hub.data.title}</a></p>
     <h1>{title}</h1>
     <Gallery photos={photos} label={title} />
-    <AudioGuide file={audio} label={`Audio for ${title}`} />
+    <AudioGuide file={audio} title={title} />
     <div class="prose"><Content /></div>
 
     {siblings.length > 0 && (

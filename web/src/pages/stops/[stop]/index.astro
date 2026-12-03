@@ -28,7 +28,7 @@ const description = entry.body?.replace(/\s+/g, " ").trim().slice(0, 155);
     <p class="eyebrow"><a href="/">Map</a> · Stop {number} of {total}</p>
     <h1>{title}</h1>
     <Gallery photos={photos} label={title} />
-    <AudioGuide file={audio} label={`Audio guide for stop ${number}, ${title}`} />
+    <AudioGuide file={audio} title={`Stop ${number}: ${title}`} />
     <div class="prose"><Content /></div>
 
     {(businesses.length > 0 || partners.length > 0) && (

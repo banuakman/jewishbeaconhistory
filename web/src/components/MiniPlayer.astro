@@ -1,0 +1,154 @@
+---
+// One audio player for the whole site, docked at the bottom of the screen.
+// Base.astro keeps it alive across page changes (transition:persist), so the
+// audio guide keeps playing while you move between stops. Any button with
+// data-play / data-src / data-title (see AudioGuide.astro) plays through it.
+---
+<section class="mini-player" data-player hidden aria-label="Audio player">
+  <audio preload="metadata" data-audio></audio>
+  <div class="row">
+    <button type="button" class="button primary icon" data-toggle aria-label="Play">
+      <svg class="i-play" viewBox="0 0 24 24" aria-hidden="true"><path d="M8 5.5v13l10.5-6.5z" fill="currentColor" /></svg>
+      <svg class="i-pause" viewBox="0 0 24 24" aria-hidden="true"><path d="M7 5h3.5v14H7zM13.5 5H17v14h-3.5z" fill="currentColor" /></svg>
+    </button>
+    <div class="meta">
+      <a class="title" data-title href="/"></a>
+      <span class="time" data-time>0:00</span>
+    </div>
+    <button type="button" class="button quiet icon back" data-back aria-label="Back 10 seconds">
+      <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 5V2L7 6l5 4V7a6 6 0 1 1-6 6H4a8 8 0 1 0 8-8z" fill="currentColor" /><text x="12" y="16" text-anchor="middle" font-size="6.5" font-weight="700" fill="currentColor">10</text></svg>
+    </button>
+    <button type="button" class="button quiet icon" data-close aria-label="Close the player">
+      <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6.4 5 5 6.4 10.6 12 5 17.6 6.4 19l5.6-5.6 5.6 5.6 1.4-1.4-5.6-5.6L19 6.4 17.6 5 12 10.6z" fill="currentColor" /></svg>
+    </button>
+  </div>
+  <input type="range" class="seek" data-seek min="0" max="0" step="1" value="0" aria-label="Position in the track" />
+</section>
+
+<script>
+  type Track = { src: string; title: string; href: string };
+
+  const player = document.querySelector<HTMLElement>("[data-player]")!;
+  const audio = player.querySelector<HTMLAudioElement>("[data-audio]")!;
+  const toggle = player.querySelector<HTMLButtonElement>("[data-toggle]")!;
+  const titleLink = player.querySelector<HTMLAnchorElement>("[data-title]")!;
+  const time = player.querySelector<HTMLElement>("[data-time]")!;
+  const seek = player.querySelector<HTMLInputElement>("[data-seek]")!;
+  let current: Track | null = null;
+  let seeking = false;
+
+  const fmt = (s: number) => {
+    if (!Number.isFinite(s)) return "0:00";
+    const m = Math.floor(s / 60);
+    return `${m}:${String(Math.floor(s % 60)).padStart(2, "0")}`;
+  };
+
+  function render() {
+    const playing = !audio.paused && !audio.ended;
+    player.classList.toggle("playing", playing);
+    toggle.setAttribute("aria-label", playing ? "Pause" : "Play");
+    const dur = audio.duration || 0;
+    if (!seeking) seek.value = String(Math.floor(audio.currentTime));
+    seek.max = String(Math.floor(dur));
+    seek.setAttribute("aria-valuetext", `${fmt(audio.currentTime)} of ${fmt(dur)}`);
+    time.textContent = dur ? `${fmt(audio.currentTime)} / ${fmt(dur)}` : fmt(audio.currentTime);
+    syncPageButtons();
+  }
+
+  // The "Play the audio guide" buttons on the current page show whether
+  // their track is the one playing.
+  function syncPageButtons() {
+    for (const btn of document.querySelectorAll<HTMLButtonElement>("[data-play]")) {
+      const mine = current?.src === btn.dataset.src;
+      const state = !mine ? "play" : audio.paused ? "resume" : "pause";
+      btn.dataset.state = state;
+      const label = btn.querySelector<HTMLElement>("[data-label]");
+      if (label) label.textContent = state === "pause" ? "Pause" : state === "resume" ? "Resume" : "Play the audio guide";
+      btn.setAttribute("aria-pressed", String(state === "pause"));
+    }
+  }
+
+  function play(track: Track) {
+    if (current?.src !== track.src) {
+      current = track;
+      audio.src = track.src;
+      titleLink.textContent = track.title;
+      titleLink.href = track.href;
+      if ("mediaSession" in navigator) {
+        navigator.mediaSession.metadata = new MediaMetadata({
+          title: track.title,
+          artist: "Jewish Beacon History Walk",
+          artwork: [{ src: "/icons/icon-512.png", sizes: "512x512", type: "image/png" }],
+        });
+      }
+    }
+    player.hidden = false;
+    audio.play().catch(() => render());
+  }
+
+  function close() {
+    audio.pause();
+    audio.removeAttribute("src");
+    audio.load();
+    current = null;
+    player.hidden = true;
+    syncPageButtons();
+  }
+
+  document.addEventListener("click", (e) => {
+    const btn = (e.target as Element).closest<HTMLButtonElement>("[data-play]");
+    if (!btn) return;
+    if (current?.src === btn.dataset.src && !audio.paused) audio.pause();
+    else play({ src: btn.dataset.src!, title: btn.dataset.title!, href: location.pathname });
+  });
+
+  toggle.addEventListener("click", () => (audio.paused ? audio.play() : audio.pause()));
+  player.querySelector("[data-back]")!.addEventListener("click", () => {
+    audio.currentTime = Math.max(0, audio.currentTime - 10);
+  });
+  player.querySelector("[data-close]")!.addEventListener("click", close);
+  seek.addEventListener("input", () => {
+    seeking = true;
+    time.textContent = `${fmt(Number(seek.value))} / ${fmt(audio.duration)}`;
+  });
+  seek.addEventListener("change", () => {
+    audio.currentTime = Number(seek.value);
+    seeking = false;
+  });
+  for (const ev of ["play", "pause", "ended", "timeupdate", "loadedmetadata", "durationchange"]) audio.addEventListener(ev, render);
+
+  if ("mediaSession" in navigator) {
+    const ms = navigator.mediaSession;
+    ms.setActionHandler("play", () => audio.play());
+    ms.setActionHandler("pause", () => audio.pause());
+    ms.setActionHandler("seekbackward", (d) => (audio.currentTime = Math.max(0, audio.currentTime - (d.seekOffset || 10))));
+    ms.setActionHandler("seekforward", (d) => (audio.currentTime = Math.min(audio.duration || 0, audio.currentTime + (d.seekOffset || 10))));
+    try {
+      ms.setActionHandler("seekto", (d) => { if (d.seekTime != null) audio.currentTime = d.seekTime; });
+    } catch {}
+  }
+
+  document.addEventListener("astro:page-load", syncPageButtons);
+</script>
+
+<style>
+  .mini-player {
+    position: fixed; left: 0; right: 0; bottom: 0; z-index: var(--z-player);
+    padding: var(--space-2) var(--space-4) calc(var(--space-2) + env(safe-area-inset-bottom));
+    background: var(--color-surface); border-top: 1px solid var(--color-border); box-shadow: var(--shadow-lg);
+  }
+  .mini-player[hidden] { display: none; }
+  .row, .seek { max-width: var(--measure); margin: 0 auto; }
+  .row { display: flex; align-items: center; gap: var(--space-2); }
+  .icon svg { width: 24px; height: 24px; }
+  .i-pause, .playing .i-play { display: none; }
+  .playing .i-pause { display: block; }
+  .meta { flex: 1; min-width: 0; display: grid; line-height: 1.3; }
+  .title { color: var(--color-text); font-weight: var(--weight-medium); text-decoration: none; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .title:hover { text-decoration: underline; }
+  .time { font-size: var(--text-sm); color: var(--color-text-muted); font-variant-numeric: tabular-nums; }
+  .back svg { width: 26px; height: 26px; }
+  .seek { display: block; width: 100%; height: 24px; margin-top: var(--space-1); accent-color: var(--color-primary); }
+  :global(body:has(.mini-player:not([hidden]))) { padding-bottom: 6.5rem; }
+  :global(body:has(.mini-player:not([hidden])) .notice.floating) { bottom: 6.5rem; }
+</style>

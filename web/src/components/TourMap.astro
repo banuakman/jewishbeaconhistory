@@ -45,9 +45,11 @@ const partners = (await getCollection("partners")).map((p) => ({
 <script>
   import L from "leaflet";
   import "leaflet/dist/leaflet.css";
+  import { navigate } from "astro:transitions/client";
 
   type Point = { kind: string; label: string; title: string; href: string; lat: number; lng: number };
 
+  document.addEventListener("astro:page-load", () => {
   for (const el of document.querySelectorAll<HTMLElement>("[data-tour-map]")) {
     const points: Point[] = JSON.parse(el.dataset.points ?? "[]");
     const focus = el.dataset.focus;
@@ -80,9 +82,9 @@ const partners = (await getCollection("partners")).map((p) => ({
           iconAnchor: [17, 17],
         }),
       }).addTo(map);
-      marker.on("click", () => (window.location.href = p.href));
+      marker.on("click", () => navigate(p.href));
       marker.on("keypress", (e: any) => {
-        if (e.originalEvent?.key === "Enter") window.location.href = p.href;
+        if (e.originalEvent?.key === "Enter") navigate(p.href);
       });
     }
 
@@ -110,7 +112,11 @@ const partners = (await getCollection("partners")).map((p) => ({
     map.on("locationerror", () => {
       if (msg) msg.textContent = "Location isn’t available. You can still follow the numbered stops.";
     });
+
+    // Stop following the location when leaving the page.
+    document.addEventListener("astro:before-swap", () => { map.stopLocate(); map.remove(); }, { once: true });
   }
+  });
 </script>
 
 <style>

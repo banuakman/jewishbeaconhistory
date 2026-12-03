@@ -35,10 +35,21 @@ You can see all of it on one page: run the site and open `/styleguide/`.
 | `Card` | A soft panel grouping related things, with an optional small label. |
 | `Notice` | A message with buttons. `floating` pins it to the bottom of the screen. |
 | `ProgressBar` | Downloads and other long tasks. |
-| `Gallery`, `AudioGuide`, `TourMap`, `Header` | Page-level pieces, built from the above. |
+| `MiniPlayer` | The one audio player for the whole site, docked at the bottom. It survives page changes. |
+| `AudioGuide` | The "Play the audio guide" box on a page; plays through `MiniPlayer`. |
+| `OfflineDownload` | The "Save the tour for offline" box. |
+| `Gallery`, `TourMap`, `Header` | Page-level pieces, built from the above. |
 
 Plain CSS classes behind them (`.button`, `.stop-badge`, `.card`, `.notice`, `.progress`,
 `.link-list`) live in `src/styles/global.css`.
+
+## Page changes
+
+The site uses Astro's client-side router (`<ClientRouter />` in `Base.astro`) so the
+audio keeps playing between pages. Because of that, a component script runs only once
+per visit: code that sets up things on the page must run inside
+`document.addEventListener("astro:page-load", …)`, and links that change page from
+script should use `navigate()` from `astro:transitions/client`.
 
 ## Adding something new
 

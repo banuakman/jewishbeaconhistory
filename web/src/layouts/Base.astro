@@ -1,6 +1,8 @@
 ---
 import "../styles/global.css";
 import { pwaInfo } from "virtual:pwa-info";
+import { ClientRouter } from "astro:transitions";
+import MiniPlayer from "../components/MiniPlayer.astro";
 import Header from "../components/Header.astro";
 import UpdatePrompt from "../components/UpdatePrompt.astro";
 
@@ -40,6 +42,8 @@ const canonical = new URL(Astro.url.pathname, Astro.site);
     <link rel="icon" href="/favicon.svg" type="image/svg+xml" />
     <link rel="apple-touch-icon" href="/icons/apple-touch-icon.png" />
     {pwaInfo && <Fragment set:html={pwaInfo.webManifest.linkTag} />}
+    <!-- Page changes happen in place, so the audio player keeps playing. -->
+    <ClientRouter />
   </head>
   <body>
     <a class="skip-link" href="#main">Skip to content</a>
@@ -53,6 +57,7 @@ const canonical = new URL(Astro.url.pathname, Astro.site);
         <a href="/credits/">Credits</a> · <a href="/#offline">Save the tour for offline</a>
       </div>
     </footer>
-    <UpdatePrompt />
+    <div transition:persist="update-prompt"><UpdatePrompt /></div>
+    <div transition:persist="audio-player"><MiniPlayer /></div>
   </body>
 </html>
