@@ -24,6 +24,9 @@ npm run preview  # serve the production build (needed to test offline/PWA)
 | Photos (max 1600px wide) | `src/assets/photos/` |
 | Audio | `public/audio/` |
 | Old URL → new URL list | `src/data/redirects.json` |
+| Service worker (offline behaviour) | `src/sw.ts` |
+| List of files for "Save the tour for offline" | built into `dist/offline-manifest.json` by `src/integrations/offline-manifest.mjs` |
+| Design tokens and rules | `src/styles/tokens.css`, `DESIGN.md`, `/styleguide/` |
 
 To add a business: add a Markdown file in the stop's folder, put its photos in
 `src/assets/photos/`, and list them under `photos:` with a caption and credit.

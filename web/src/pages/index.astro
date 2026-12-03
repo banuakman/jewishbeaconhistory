@@ -4,6 +4,7 @@ import Base from "../layouts/Base.astro";
 import TourMap from "../components/TourMap.astro";
 import StopBadge from "../components/StopBadge.astro";
 import Button from "../components/Button.astro";
+import OfflineDownload from "../components/OfflineDownload.astro";
 
 const stops = (await getCollection("stops")).sort((a, b) => a.data.number - b.data.number);
 const partners = await getCollection("partners");
@@ -38,6 +39,8 @@ const { Content } = await render(home!);
         <li><a href={`/${p.id}/`}>{p.data.title}</a></li>
       ))}
     </ul>
+
+    <OfflineDownload />
 
     <h2>About the walk</h2>
     <div class="prose"><Content /></div>

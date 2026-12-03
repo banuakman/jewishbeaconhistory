@@ -1,5 +1,6 @@
 import { defineConfig } from "astro/config";
 import { AstroPWAIntegration } from "@vite-pwa/astro";
+import offlineManifest from "./src/integrations/offline-manifest.mjs";
 import legacyRedirects from "./src/data/redirects.json" with { type: "json" };
 
 // https://astro.build/config
@@ -9,6 +10,7 @@ export default defineConfig({
   // Every URL of the 2022 app keeps working and forwards to its new address.
   redirects: legacyRedirects,
   integrations: [
+    offlineManifest(),
     AstroPWAIntegration({
       registerType: "prompt",
       manifest: {
@@ -33,35 +35,13 @@ export default defineConfig({
           },
         ],
       },
-      workbox: {
-        // Pages, styles, scripts, fonts and icons are available offline
-        // as soon as the app is installed. Photos are cached as they are
-        // viewed; audio and a "download the whole tour" option come later.
+      // Our own service worker (src/sw.ts) so photos and audio can be saved
+      // for offline use. The list of files to install is injected at build.
+      strategies: "buildSW",
+      buildSW: {
+        swSrc: "src/sw.ts",
         globPatterns: ["**/*.{html,css,js,svg,png,ico,woff2}"],
         globIgnores: ["**/_astro/*.{jpg,jpeg,webp}"],
-        navigateFallback: "/404.html",
-        cleanupOutdatedCaches: true,
-        runtimeCaching: [
-          {
-            urlPattern: ({ url }) =>
-              url.pathname.startsWith("/_astro/") &&
-              /\.(webp|jpe?g|png)$/.test(url.pathname),
-            handler: "CacheFirst",
-            options: {
-              cacheName: "photos",
-              expiration: { maxEntries: 800, maxAgeSeconds: 60 * 60 * 24 * 180 },
-            },
-          },
-          {
-            urlPattern: ({ url }) => url.hostname === "tiles.stadiamaps.com",
-            handler: "StaleWhileRevalidate",
-            options: {
-              cacheName: "map-tiles",
-              expiration: { maxEntries: 400, maxAgeSeconds: 60 * 60 * 24 * 30 },
-              cacheableResponse: { statuses: [0, 200] },
-            },
-          },
-        ],
       },
     }),
   ],
