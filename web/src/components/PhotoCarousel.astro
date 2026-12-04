@@ -33,7 +33,7 @@ const n = photos.length;
     <div class="stage">
       <ul class="track" tabindex="0" data-track aria-label={many ? `${n} photos. Swipe or use the arrow keys.` : undefined}>
         {photos.map((p, i) => (
-          <li aria-roledescription="slide" aria-label={`${i + 1} of ${n}`}>
+          <li aria-roledescription="slide" aria-label={`Photo ${i + 1} of ${n}`} tabindex="-1">
             <Image
               src={p.src}
               alt={p.alt ?? ""}
@@ -74,7 +74,8 @@ const n = photos.length;
       {photos.map((p, i) => (
         <div class="caption-row" data-caption hidden={i !== 0}>
           <p class="caption">{p.caption}{p.credit && <> <span class="credit">{p.credit}</span></>}</p>
-          {many && <p class="count">{i + 1} of {n}</p>}
+          {/* Phone: dots show the position, so this is for screen readers only. */}
+          {many && <p class="count"><span class="visually-hidden">Photo </span>{i + 1} of {n}</p>}
         </div>
       ))}
     </div>
@@ -298,10 +299,8 @@ const n = photos.length;
         if (vPrev && vNext) { vPrev.disabled = i <= 0; vNext.disabled = i >= count - 1; }
         if (i !== vShown) { resets.forEach((f) => f()); vShown = i; }
       };
-      let opener: HTMLElement | null = null;
       for (const o of c.querySelectorAll<HTMLElement>("[data-open-viewer]")) {
         o.addEventListener("click", () => {
-          opener = o.tagName === "BUTTON" ? o : track;
           stopFollowing();
           const i = at(track);
           viewer.showModal();
@@ -332,10 +331,14 @@ const n = photos.length;
       vFollow?.addEventListener("click", () => { following = true; viewer.close(); });
       viewer.addEventListener("close", () => {
         resets.forEach((f) => f());
-        goTo(track, at(vTrack), false);
+        // Back on the page: the strip shows the photo that was showing when the
+        // view closed, and focus goes to that photo.
+        // (The last photo shown: a closed view no longer keeps its scroll position.)
+        const i = Math.max(0, vShown);
+        goTo(track, i, false);
         sync();
         update();
-        opener?.focus();
+        (track.children[i] as HTMLElement | undefined)?.focus({ preventScroll: true });
       });
     }
   });
@@ -357,6 +360,7 @@ const n = photos.length;
   }
   .track::-webkit-scrollbar { display: none; }
   .track li { flex: 0 0 100%; scroll-snap-align: center; aspect-ratio: var(--photo-ratio); position: relative; }
+  .track li:focus-visible { outline-offset: -3px; }
   .track :global(img) { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: contain; cursor: zoom-in; }
 
   .on-photo, .arrow {
@@ -396,14 +400,17 @@ const n = photos.length;
   /* Phones swipe; arrows only on wider screens with a mouse. */
   @media (max-width: 47.99rem), (hover: none) { .arrow { display: none; } }
   /* "N of M" is its own element, never part of the caption's last line. */
-  .count { display: none; flex: none; margin: 0 0 0 auto; font-size: var(--text-sm); white-space: nowrap; font-variant-numeric: tabular-nums; color: var(--color-text-muted); }
+  /* Phone: read out ("Photo 1 of 6") but not shown; the dots show it. */
+  .count { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }
+  .captions { position: relative; }
+  .count { flex: none; margin: 0 0 0 auto; font-size: var(--text-sm); white-space: nowrap; font-variant-numeric: tabular-nums; color: var(--color-text-muted); }
   /* Desktop: white round arrows, "N of M" after the caption instead of dots. */
   @media (min-width: 64rem) {
     .carousel { margin: 0; }
     .stage { border-radius: 12px; overflow: hidden; }
     .captions { padding-inline: 0; }
     .caption { font-size: 14px; }
-    .count { display: block; font-size: 14px; }
+    .count { position: static; width: auto; height: auto; overflow: visible; clip: auto; font-size: 14px; }
     .dots { display: none; }
     .arrow { width: 44px; height: 44px; background: rgba(255, 255, 255, 0.92); color: var(--color-chrome); }
     .arrow:hover { background: var(--white); color: var(--color-chrome); }

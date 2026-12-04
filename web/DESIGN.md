@@ -149,7 +149,8 @@ The stop-page layout, with three differences:
 - "N of M" is its own element, never part of the caption: on desktop it sits
   at the right end of the caption row, and drops to its own line when the row
   is too narrow. It never breaks inside ("1 of" / "6"). On a phone the dots
-  show the position instead.
+  show the position instead, and "Photo 1 of 6" is still there for screen
+  readers (not shown), announced as the photo changes.
 - Captions, credits and body paragraphs use `text-wrap: pretty` (no lone word
   on the last line); headings and the home page's one-line intro use
   `text-wrap: balance`. Browsers without support wrap as usual; there is no
@@ -265,7 +266,10 @@ follows when the visitor starts.
   - The close button sits on the photo's top-right corner: a dark pill with
     the X and the word "Close".
   - Previous / next arrows sit on the photo's left and right edges.
-  - Escape also closes it, and focus returns to the photo that opened it.
+  - Escape also closes it. On closing, the page shows the photo that was
+    showing in the large view (even if the visitor moved to another one
+    there) and focus goes to that photo. In the archive, focus returns to the
+    thumbnail that opened it.
   - The same on stop, business and partner pages and the photo archive.
 - **Photo archive:** every photo in a grid, opening large with caption and
   credit. Filter by stop and by business; the business list follows the
