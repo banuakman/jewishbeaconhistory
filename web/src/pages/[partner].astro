@@ -2,6 +2,7 @@
 import { getCollection, render } from "astro:content";
 import Base from "../layouts/Base.astro";
 import Gallery from "../components/Gallery.astro";
+import Button from "../components/Button.astro";
 
 export async function getStaticPaths() {
   return (await getCollection("partners")).map((entry) => ({
@@ -18,10 +19,10 @@ const { Content } = await render(entry);
     <h1>{entry.data.title}</h1>
     <Gallery photos={entry.data.photos} label={entry.data.title} />
     <div class="prose"><Content /></div>
-    <p><a class="button" href="/">‹ Back to the map</a></p>
+    <p><Button href="/">‹ Back to the map</Button></p>
   </div>
 </Base>
 
 <style>
-  .prose { margin-top: 1.25rem; }
+  .prose { margin-top: var(--space-5); }
 </style>

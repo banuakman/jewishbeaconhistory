@@ -1,0 +1,16 @@
+// Cloudflare hosting settings for builds that run from the repo root.
+// Cloudflare ignored the /web root directory setting for branch builds, so the
+// root package.json "build" script builds the Astro site in web/ and this file
+// points Cloudflare at its output. Keep in sync with web/wrangler.jsonc.
+// Remove at the switch-over, when web/ moves to the repo root.
+{
+  "name": "jewishbeaconhistory",
+  "compatibility_date": "2026-12-03",
+  // needed for branch previews (`npx wrangler preview`); can stay empty
+  "previews": {},
+  "assets": {
+    "directory": "./web/dist",
+    "html_handling": "auto-trailing-slash",
+    "not_found_handling": "404-page"
+  }
+}

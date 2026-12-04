@@ -1,0 +1,232 @@
+---
+// "Save the tour for offline": downloads one phone-sized copy of every photo
+// and all the audio into the cache the service worker reads from (src/sw.ts).
+// The file list and sizes come from /offline-manifest.json, written at build.
+import Card from "./Card.astro";
+import Button from "./Button.astro";
+import ProgressBar from "./ProgressBar.astro";
+---
+<Card as="section" variant="outlined" label="Before you go" labelId="offline-label" class="offline">
+  <div id="offline" data-offline hidden>
+    <p class="msg" data-msg aria-live="polite">
+      Save the whole tour on this phone so the photos and audio guide work even without signal.
+    </p>
+    <div data-progress hidden>
+      <ProgressBar label="Saving the tour" id="offline-progress" />
+    </div>
+    <div class="actions">
+      <Button variant="primary" data-start>Save the tour for offline</Button>
+      <Button data-cancel hidden>Stop</Button>
+      <Button variant="quiet" size="small" data-remove hidden>Remove the saved tour</Button>
+    </div>
+  </div>
+  <noscript><p class="msg">Turn on JavaScript to save the tour for offline use.</p></noscript>
+</Card>
+
+<script>
+  type File = { url: string; bytes: number };
+  type Manifest = { version: string; photos: { url: string; w: number; bytes: number }[][]; audio: File[] };
+  type Saved = { version: string; bytes: number; count: number; savedAt: string };
+  type State = "idle" | "saving" | "saved" | "update" | "offline" | "error";
+
+  const CACHE = "tour-offline"; // keep in sync with src/sw.ts
+  const STORE = "tour-offline";
+  const PARALLEL = 4;
+  const supported = "serviceWorker" in navigator && "caches" in window;
+
+  // Download state lives here, outside the page, so a download keeps going
+  // (and shows its progress again) when you browse away and come back.
+  let manifest: Manifest | undefined;
+  let job: { done: number; all: number; controller: AbortController; cancelled: boolean } | null = null;
+  let last: { state: State; text: string } = { state: "idle", text: "" };
+
+  const el = () => {
+    const root = document.querySelector<HTMLElement>("[data-offline]");
+    if (!root) return null;
+    return {
+      root,
+      card: root.closest<HTMLElement>(".card")!,
+      msg: root.querySelector<HTMLElement>("[data-msg]")!,
+      progressBox: root.querySelector<HTMLElement>("[data-progress]")!,
+      bar: root.querySelector<HTMLProgressElement>("progress")!,
+      status: root.querySelector<HTMLElement>("[data-progress-status]")!,
+      start: root.querySelector<HTMLButtonElement>("[data-start]")!,
+      cancel: root.querySelector<HTMLButtonElement>("[data-cancel]")!,
+      remove: root.querySelector<HTMLButtonElement>("[data-remove]")!,
+    };
+  };
+
+  const mb = (bytes: number) => {
+    const n = bytes / 1_000_000;
+    return `${n < 10 ? n.toFixed(1) : Math.round(n)} MB`;
+  };
+  const readSaved = (): Saved | null => {
+    try { return JSON.parse(localStorage.getItem(STORE) ?? "null"); } catch { return null; }
+  };
+  const writeSaved = (s: Saved | null) => {
+    try { s ? localStorage.setItem(STORE, JSON.stringify(s)) : localStorage.removeItem(STORE); } catch {}
+  };
+
+  // One size of each photo, matched to this screen (capped at 2x so the
+  // download stays small); offline, the service worker shows any saved size.
+  const filesFor = (m: Manifest): File[] => {
+    const target = Math.min(window.innerWidth, 1024) * Math.min(window.devicePixelRatio || 1, 2);
+    const photos = m.photos.map((sizes) => sizes.find((s) => s.w >= target * 0.85) ?? sizes[sizes.length - 1]);
+    return [...photos, ...m.audio];
+  };
+  const total = (files: File[]) => files.reduce((sum, f) => sum + f.bytes, 0);
+
+  function show(state: State, text: string) {
+    last = { state, text };
+    const ui = el();
+    if (!ui) return;
+    ui.msg.textContent = text;
+    ui.progressBox.hidden = state !== "saving" && state !== "error";
+    ui.start.hidden = state === "saving" || state === "saved" || state === "offline";
+    ui.cancel.hidden = state !== "saving";
+    ui.remove.hidden = !(state === "saved" || state === "update" || (state === "offline" && readSaved()));
+    ui.start.textContent =
+      state === "update" ? "Update the saved tour" : state === "error" ? "Continue saving" : "Save the tour for offline";
+    tick();
+  }
+  function tick() {
+    const ui = el();
+    if (!ui || !job) return;
+    ui.bar.value = Math.round((job.done / job.all) * 100);
+    ui.status.textContent = `${mb(job.done)} of ${mb(job.all)}`;
+  }
+
+  const missing = async (files: File[]) => {
+    const cache = await caches.open(CACHE);
+    const out: File[] = [];
+    for (const f of files) if (!(await cache.match(f.url))) out.push(f);
+    return out;
+  };
+
+  async function refresh() {
+    if (job && !job.controller.signal.aborted) return show("saving", last.text);
+    const saved = readSaved();
+    try {
+      const res = await fetch("/offline-manifest.json", { cache: "no-store" });
+      if (!res.ok) throw new Error(String(res.status));
+      manifest = await res.json();
+    } catch {
+      manifest = undefined;
+    }
+    if (!manifest) {
+      if (saved) show("offline", `The tour is saved on this phone (${mb(saved.bytes)}), so it works without signal.`);
+      else show("offline", "Connect to the internet to save the tour for offline use.");
+      return;
+    }
+    const files = filesFor(manifest);
+    if (saved) {
+      const todo = await missing(files);
+      if (todo.length === 0) {
+        if (saved.version !== manifest.version) writeSaved({ ...saved, version: manifest.version });
+        show("saved", `The tour is saved on this phone (${mb(saved.bytes)}), so it works without signal.`);
+      } else {
+        show("update", `The tour has changed since you saved it. Update it on this phone (${mb(total(todo))}).`);
+      }
+      return;
+    }
+    show(
+      "idle",
+      `Save the whole tour on this phone (${mb(total(files))}) so the photos and audio guide work even without signal. Best done on Wi‑Fi.`,
+    );
+  }
+
+  async function save() {
+    if (!manifest) return refresh();
+    const m = manifest;
+    const files = filesFor(m);
+    const all = total(files);
+    const cache = await caches.open(CACHE);
+
+    try {
+      await navigator.storage?.persist?.();
+      const est = await navigator.storage?.estimate?.();
+      if (est?.quota && est.usage !== undefined && est.quota - est.usage < all) {
+        show("idle", `This phone doesn’t have enough free space to save the tour (${mb(all)} needed).`);
+        return;
+      }
+    } catch {}
+
+    const todo = await missing(files);
+    const current = { done: all - total(todo), all, controller: new AbortController(), cancelled: false };
+    job = current;
+    const { signal } = current.controller;
+    show("saving", "Saving the tour. You can keep reading while it downloads.");
+
+    const queue = [...todo];
+    const worker = async () => {
+      while (queue.length && !signal.aborted) {
+        const f = queue.shift()!;
+        const res = await fetch(f.url, { signal });
+        if (!res.ok) throw new Error(`${f.url}: ${res.status}`);
+        await cache.put(f.url, res);
+        current.done += f.bytes;
+        tick();
+      }
+    };
+
+    try {
+      await Promise.all(Array.from({ length: PARALLEL }, worker));
+      if (signal.aborted) throw new Error("stopped");
+      // drop files from an older version of the tour
+      const keep = new Set(files.map((f) => new URL(f.url, location.href).href));
+      for (const req of await cache.keys()) if (!keep.has(req.url)) await cache.delete(req);
+      writeSaved({ version: m.version, bytes: all, count: files.length, savedAt: new Date().toISOString() });
+      job = null;
+      show("saved", `Done. The tour is saved on this phone (${mb(all)}), so it works without signal.`);
+    } catch {
+      current.controller.abort();
+      show(
+        "error",
+        current.cancelled
+          ? "Saving stopped. What was saved so far is kept."
+          : !navigator.onLine
+            ? "The connection dropped. What was saved so far is kept; continue when you have signal."
+            : "Saving stopped before it finished. What was saved so far is kept.",
+      );
+    }
+  }
+
+  if (supported) {
+    // One set of listeners for the whole visit; they act on whichever box is on screen.
+    document.addEventListener("click", async (e) => {
+      const t = e.target as Element;
+      if (t.closest("[data-offline] [data-start]")) save();
+      else if (t.closest("[data-offline] [data-cancel]") && job) {
+        job.cancelled = true;
+        job.controller.abort();
+      } else if (t.closest("[data-offline] [data-remove]")) {
+        job?.controller.abort();
+        job = null;
+        await caches.delete(CACHE);
+        writeSaved(null);
+        refresh();
+      }
+    });
+    window.addEventListener("online", () => el() && refresh());
+  }
+
+  document.addEventListener("astro:page-load", () => {
+    const ui = el();
+    if (!ui) return;
+    if (!supported) {
+      ui.card.hidden = true;
+      return;
+    }
+    ui.root.hidden = false;
+    if (job) show(last.state, last.text);
+    else refresh();
+  });
+</script>
+
+<style>
+  :global(.card.offline) { margin: var(--space-6) 0 0; max-width: 34rem; }
+  .msg { margin: 0 0 var(--space-3); }
+  [data-progress] { margin: 0 0 var(--space-3); }
+  .actions { display: flex; flex-wrap: wrap; align-items: center; gap: var(--space-2); }
+  [hidden] { display: none !important; }
+</style>

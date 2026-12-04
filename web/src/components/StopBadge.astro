@@ -1,0 +1,10 @@
+---
+// The round blue stop number used in lists and menus (matches the map pins).
+// Screen readers hear "Stop 3," instead of a bare number.
+interface Props {
+  number: number | string;
+  size?: "normal" | "small";
+}
+const { number, size = "normal" } = Astro.props;
+---
+<span class:list={["stop-badge", { small: size === "small" }]} aria-hidden="true">{number}</span><span class="visually-hidden">Stop {number}, </span>

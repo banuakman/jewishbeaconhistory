@@ -1,0 +1,70 @@
+---
+// A short "how this works" note, shown once on a visitor's first page
+// (whichever page that is: many people arrive from a QR code at a stop).
+// The footer's "How this works" link shows it again.
+import Button from "./Button.astro";
+---
+<section class="first-visit" data-first-visit hidden aria-labelledby="first-visit-title">
+  <div class="sheet">
+    <h2 id="first-visit-title">How this walk works</h2>
+    <ol>
+      <li>Start at <strong>stop 1, Historic Bank Square</strong>, and follow the numbered stops along Main Street. The walk is about a mile.</li>
+      <li>At each stop, tap <strong>Play the audio guide</strong>. It keeps playing while you look at the photos and the businesses at that stop.</li>
+      <li>Signal can be patchy on Main Street, so <a href="/#offline" data-first-visit-close>save the tour for offline</a> before you go.</li>
+      <li>To open it like an app, add it to your phone’s home screen from the browser’s Share or menu button.</li>
+    </ol>
+    <div class="actions">
+      <Button variant="primary" href="/stops/1/" data-first-visit-close>Start at stop 1</Button>
+      <Button data-first-visit-close>Got it</Button>
+    </div>
+  </div>
+</section>
+
+<script>
+  const KEY = "first-visit-seen";
+  const seen = () => { try { return localStorage.getItem(KEY) === "1"; } catch { return true; } };
+  const remember = () => { try { localStorage.setItem(KEY, "1"); } catch {} };
+  const note = () => document.querySelector<HTMLElement>("[data-first-visit]");
+
+  function open() {
+    const el = note();
+    if (!el) return;
+    el.hidden = false;
+    el.querySelector<HTMLElement>("h2")?.setAttribute("tabindex", "-1");
+    el.querySelector<HTMLElement>("h2")?.focus();
+  }
+  function close() {
+    const el = note();
+    if (el) el.hidden = true;
+    remember();
+  }
+
+  document.addEventListener("click", (e) => {
+    const t = e.target as Element;
+    if (t.closest("[data-first-visit-close]")) close();
+    else if (t.closest("[data-how-it-works]")) { e.preventDefault(); open(); }
+  });
+  document.addEventListener("keydown", (e) => {
+    if (e.key === "Escape" && note() && !note()!.hidden) close();
+  });
+  // Show once, on the first page of the first visit.
+  if (!seen()) document.addEventListener("astro:page-load", () => { if (!seen()) open(); remember(); }, { once: true });
+</script>
+
+<style>
+  .first-visit {
+    position: fixed; inset: auto 0 0 0; z-index: var(--z-toast);
+    display: flex; justify-content: center; padding: var(--space-4);
+    padding-bottom: calc(var(--space-4) + env(safe-area-inset-bottom));
+  }
+  .sheet {
+    width: min(34rem, 100%); max-height: calc(100vh - 6rem); overflow: auto;
+    padding: var(--space-5); background: var(--color-surface);
+    border: 1px solid var(--color-border); border-radius: var(--radius-md); box-shadow: var(--shadow-lg);
+  }
+  h2 { margin: 0 0 var(--space-3); }
+  h2:focus { outline: none; }
+  ol { margin: 0 0 var(--space-4); padding-left: 1.25rem; }
+  li { margin-bottom: var(--space-2); }
+  .actions { display: flex; flex-wrap: wrap; gap: var(--space-2); }
+</style>

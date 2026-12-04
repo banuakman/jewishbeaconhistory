@@ -3,6 +3,7 @@ import { getCollection, render } from "astro:content";
 import Base from "../../../layouts/Base.astro";
 import Gallery from "../../../components/Gallery.astro";
 import AudioGuide from "../../../components/AudioGuide.astro";
+import Button from "../../../components/Button.astro";
 
 export async function getStaticPaths() {
   const all = await getCollection("businesses");
@@ -26,7 +27,7 @@ const hubHref = `/stops/${hub.data.number}/`;
     <p class="eyebrow"><a href="/">Map</a> · <a href={hubHref}>Stop {hub.data.number}: {hub.data.title}</a></p>
     <h1>{title}</h1>
     <Gallery photos={photos} label={title} />
-    <AudioGuide file={audio} label={`Audio for ${title}`} />
+    <AudioGuide file={audio} title={title} />
     <div class="prose"><Content /></div>
 
     {siblings.length > 0 && (
@@ -39,11 +40,11 @@ const hubHref = `/stops/${hub.data.number}/`;
         </ul>
       </section>
     )}
-    <p class="back"><a class="button" href={hubHref}>‹ Back to stop {hub.data.number}</a></p>
+    <p class="back"><Button href={hubHref}>‹ Back to stop {hub.data.number}</Button></p>
   </div>
 </Base>
 
 <style>
-  .prose { margin-top: 1.25rem; }
-  .back { margin-top: 2rem; }
+  .prose { margin-top: var(--space-5); }
+  .back { margin-top: var(--space-7); }
 </style>

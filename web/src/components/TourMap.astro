@@ -45,9 +45,11 @@ const partners = (await getCollection("partners")).map((p) => ({
 <script>
   import L from "leaflet";
   import "leaflet/dist/leaflet.css";
+  import { navigate } from "astro:transitions/client";
 
   type Point = { kind: string; label: string; title: string; href: string; lat: number; lng: number };
 
+  document.addEventListener("astro:page-load", () => {
   for (const el of document.querySelectorAll<HTMLElement>("[data-tour-map]")) {
     const points: Point[] = JSON.parse(el.dataset.points ?? "[]");
     const focus = el.dataset.focus;
@@ -61,8 +63,9 @@ const partners = (await getCollection("partners")).map((p) => ({
     }).addTo(map);
 
     // the walking route, west to east
+    const routeColor = getComputedStyle(document.documentElement).getPropertyValue("--color-route").trim();
     L.polyline(stops.map((s) => [s.lat, s.lng] as [number, number]), {
-      color: "#2f86d6", weight: 3, opacity: 0.55, dashArray: "2 8", lineCap: "round", interactive: false,
+      color: routeColor, weight: 3, opacity: 0.55, dashArray: "2 8", lineCap: "round", interactive: false,
     }).addTo(map);
 
     for (const p of points) {
@@ -79,9 +82,9 @@ const partners = (await getCollection("partners")).map((p) => ({
           iconAnchor: [17, 17],
         }),
       }).addTo(map);
-      marker.on("click", () => (window.location.href = p.href));
+      marker.on("click", () => navigate(p.href));
       marker.on("keypress", (e: any) => {
-        if (e.originalEvent?.key === "Enter") window.location.href = p.href;
+        if (e.originalEvent?.key === "Enter") navigate(p.href);
       });
     }
 
@@ -109,25 +112,29 @@ const partners = (await getCollection("partners")).map((p) => ({
     map.on("locationerror", () => {
       if (msg) msg.textContent = "Location isn’t available. You can still follow the numbered stops.";
     });
+
+    // Stop following the location when leaving the page.
+    document.addEventListener("astro:before-swap", () => { map.stopLocate(); map.remove(); }, { once: true });
   }
+  });
 </script>
 
 <style>
   .tour-map { position: relative; }
-  .canvas { height: min(70vh, 560px); min-height: 360px; background: var(--wash); z-index: 0; }
-  .compact .canvas { height: 260px; min-height: 0; border-radius: 12px; }
-  .locate { position: absolute; right: 0.75rem; top: 0.75rem; z-index: 500; box-shadow: 0 1px 6px rgba(0, 0, 0, 0.2); font-size: 0.9rem; min-height: 40px; }
-  .locate-msg { margin: 0.4rem 0 0; font-size: 0.9rem; color: var(--muted); min-height: 0; }
+  .canvas { height: min(70vh, 560px); min-height: 360px; background: var(--color-surface-sunken); z-index: 0; }
+  .compact .canvas { height: 260px; min-height: 0; border-radius: var(--radius-md); }
+  .locate { position: absolute; right: 0.75rem; top: 0.75rem; z-index: var(--z-map-controls); box-shadow: var(--shadow-sm); font-size: 0.9rem; min-height: 40px; }
+  .locate-msg { margin: var(--space-2) 0 0; font-size: var(--text-sm); color: var(--color-text-muted); min-height: 0; }
   .locate-msg:empty { display: none; }
 
   .tour-map :global(.pin) { background: none; border: none; }
   .tour-map :global(.pin span) {
     display: grid; place-items: center; width: 34px; height: 34px; border-radius: 50%;
-    background: var(--pin); color: #fff; font: 700 14px/1 var(--sans);
-    border: 2.5px solid #fff; box-shadow: 0 1px 5px rgba(0, 0, 0, 0.35);
+    background: var(--color-stop); color: var(--color-text-inverse); font: 700 14px/1 var(--font-sans);
+    border: 2.5px solid var(--color-text-inverse); box-shadow: 0 1px 5px rgba(0, 0, 0, 0.35);
   }
-  .tour-map :global(.pin-partner span) { background: var(--tan); font-size: 10.5px; letter-spacing: 0.02em; }
-  .tour-map :global(.pin-current span) { background: var(--orange); transform: scale(1.2); }
-  .tour-map :global(.pin:hover span), .tour-map :global(.pin:focus-visible span) { background: var(--orange); }
+  .tour-map :global(.pin-partner span) { background: var(--color-partner); font-size: 10.5px; letter-spacing: 0.02em; }
+  .tour-map :global(.pin-current span) { background: var(--color-stop-current); transform: scale(1.2); }
+  .tour-map :global(.pin:hover span), .tour-map :global(.pin:focus-visible span) { background: var(--color-stop-current); }
   .tour-map :global(.pin:focus-visible) { outline: 3px solid #000; outline-offset: 2px; border-radius: 50%; }
 </style>

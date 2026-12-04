@@ -1,0 +1,16 @@
+---
+// A soft panel for grouped content (the audio guide, the download box).
+// "sunken" (default) has a sand background; "outlined" is white with a border.
+interface Props {
+  label?: string; // small uppercase label at the top
+  labelId?: string;
+  variant?: "sunken" | "outlined";
+  as?: "div" | "section" | "aside";
+  class?: string;
+}
+const { label, labelId, variant = "sunken", as: Tag = "div", class: extra } = Astro.props;
+---
+<Tag class:list={["card", { outlined: variant === "outlined" }, extra]} aria-labelledby={label && labelId ? labelId : undefined}>
+  {label && <p class="card-label" id={labelId}>{label}</p>}
+  <slot />
+</Tag>
