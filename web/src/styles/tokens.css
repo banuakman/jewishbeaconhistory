@@ -92,7 +92,7 @@
   --shadow-sm: 0 1px 6px rgba(42, 37, 32, 0.18);
   --shadow-lg: 0 10px 30px rgba(42, 37, 32, 0.14);
   --tap-target: 44px;
-  --measure: 1024px;
+  --measure: 720px; /* the phone layout on wide screens, until the desktop layouts land */
   --measure-prose: 68ch;
   --z-map-controls: 500;
   --z-header: 1100;
