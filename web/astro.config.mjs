@@ -41,7 +41,7 @@ export default defineConfig({
       buildSW: {
         swSrc: "src/sw.ts",
         globPatterns: ["**/*.{html,css,js,svg,png,ico,woff2}"],
-        globIgnores: ["**/_astro/*.{jpg,jpeg,webp}"],
+        globIgnores: ["**/_astro/*.{jpg,jpeg,webp}", "service-worker.js"],
       },
     }),
   ],

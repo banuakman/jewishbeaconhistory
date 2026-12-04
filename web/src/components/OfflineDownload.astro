@@ -126,7 +126,11 @@ const { compact = false } = Astro.props;
   const missing = async (files: File[]) => {
     const cache = await caches.open(CACHE);
     const out: File[] = [];
-    for (const f of files) if (!(await cache.match(f.url))) out.push(f);
+    for (const f of files) {
+      const hit = await cache.match(f.url);
+      const size = Number(hit?.headers.get("content-length") ?? f.bytes);
+      if (!hit || size !== f.bytes) out.push(f);
+    }
     return out;
   };
 
@@ -151,6 +155,10 @@ const { compact = false } = Astro.props;
       if (todo.length === 0) {
         if (saved.version !== manifest.version) writeSaved({ ...saved, version: manifest.version });
         show("saved", `The tour is saved on this phone (${mb(saved.bytes)}), so it works without signal.`);
+      } else if (navigator.onLine && saved.version !== manifest.version) {
+        // A new version of the tour: update the saved copy in the
+        // background. The old files stay usable until the new ones are in.
+        save(true);
       } else {
         show("update", `The tour has changed since you saved it. Update it on this phone (${mb(total(todo))}).`);
       }
@@ -162,7 +170,7 @@ const { compact = false } = Astro.props;
     );
   }
 
-  async function save() {
+  async function save(background = false) {
     if (!manifest) return refresh();
     const m = manifest;
     const files = filesFor(m);
@@ -182,7 +190,7 @@ const { compact = false } = Astro.props;
     const current = { done: all - total(todo), all, controller: new AbortController(), cancelled: false };
     job = current;
     const { signal } = current.controller;
-    show("saving", "Saving the tour. You can keep reading while it downloads.");
+    show("saving", background ? "Updating the saved tour to the latest version." : "Saving the tour. You can keep reading while it downloads.");
 
     const queue = [...todo];
     const worker = async () => {
@@ -204,7 +212,9 @@ const { compact = false } = Astro.props;
       for (const req of await cache.keys()) if (!keep.has(req.url)) await cache.delete(req);
       writeSaved({ version: m.version, bytes: all, count: files.length, savedAt: new Date().toISOString() });
       job = null;
-      show("saved", `Done. The tour is saved on this phone (${mb(all)}), so it works without signal.`);
+      show("saved", background
+        ? `The tour is saved on this phone (${mb(all)}) and up to date.`
+        : `Done. The tour is saved on this phone (${mb(all)}), so it works without signal.`);
     } catch {
       current.controller.abort();
       show(
@@ -237,9 +247,23 @@ const { compact = false } = Astro.props;
     window.addEventListener("online", () => el() && refresh());
   }
 
+  // A saved tour is checked once per visit, and again after a new version of
+  // the site takes over, on any page, so it stays current without a visit
+  // to the page with the Save card.
+  let checked = false;
+  const check = () => {
+    checked = true;
+    if (supported && readSaved() && !job) refresh();
+  };
+  document.addEventListener("tour:updated", check);
+
   document.addEventListener("astro:page-load", () => {
     const ui = el();
-    if (!ui) return;
+    if (!ui) {
+      if (!checked) check();
+      return;
+    }
+    checked = true;
     if (!supported) {
       ui.card.hidden = true;
       return;

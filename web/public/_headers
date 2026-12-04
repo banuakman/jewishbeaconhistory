@@ -8,3 +8,7 @@
   Cache-Control: no-cache
 /offline-manifest.json
   Cache-Control: no-cache
+# The 2022 app's service worker path: always fetched fresh so old phones pick
+# up the retiring version (public/service-worker.js).
+/service-worker.js
+  Cache-Control: no-cache

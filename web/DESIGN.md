@@ -241,7 +241,7 @@ follows when the visitor starts.
     "1934s", warns at build time, and sorts as 1934.
 - **A business:** opens in the same right-hand panel as a stop, in place of
   the stop's story: "Stop N of 10" and a "Back to stop N" link at the top, then
-  the photo, title, audio (if it has any), text, and "Other businesses at stop
+  the title, photo, audio (if it has any), text, and "Other businesses at stop
   N". The map stays as it is, with the business's stop pin in terracotta (the
   current stop) and no pins for businesses. The business keeps its own URL.
 - **Photos:** clicking a photo opens it large on a dark overlay, whole and
@@ -297,6 +297,21 @@ The phase 1 mini-player, docked to the bottom of the screen.
 
 Easy to reach everywhere: in the desktop top bar, in the mobile menu, and
 after the stop list on home.
+
+### Updates (no notice, no button)
+
+- A new version of the site takes over by itself: pages always come from the
+  network first (the saved copy only after 3 seconds without an answer), so a
+  reload shows the latest version. The new service worker takes over as soon
+  as nothing is playing; the next page the visitor opens is then a full load
+  of the new version.
+- Narration is never cut off: while audio plays, the switch waits until it
+  stops, and page changes stay in place so the audio carries on.
+- A tour saved for offline use updates itself in the background after a new
+  version arrives. The old files stay usable until the new ones are in.
+- The 2022 app's service worker (`/service-worker.js`) is replaced by a
+  version that clears the old app's caches and removes itself, so phones that
+  installed the old app reach the new site on their next visit.
 
 ### SEO and agent visibility
 

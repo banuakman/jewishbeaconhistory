@@ -8,16 +8,15 @@ import TourMap from "./TourMap.astro";
 
 interface Props {
   current?: string; // the pin to mark: a stop number or a partner's short name
-  photoFirst?: boolean; // desktop business page: the photo comes before the title
 }
-const { current, photoFirst = false } = Astro.props;
+const { current } = Astro.props;
 ---
 <div class="split">
   <aside class="split-map" aria-label="Tour map">
     <TourMap split current={current} />
     <p class="hint">Click a number to jump to that stop.</p>
   </aside>
-  <div class:list={["split-story wrap stop", { "photo-first": photoFirst }]}>
+  <div class="split-story wrap stop">
     <slot />
   </div>
 </div>
@@ -52,8 +51,6 @@ const { current, photoFirst = false } = Astro.props;
     .stop > :global(h1) { order: 1; margin: 6px 0 0; font-size: 36px; line-height: 1.15; }
     .stop > :global(.carousel) { order: 2; margin-top: 20px; }
     .stop > :global(.bottom-bar) { margin-top: 30px; }
-    .photo-first > :global(.carousel) { order: 1; }
-    .photo-first > :global(h1) { order: 2; margin-top: 20px; }
     .stop :global(section) { margin-bottom: 0; }
     .stop :global(h2) { margin: 30px 0 12px; font-size: 21px; }
   }
