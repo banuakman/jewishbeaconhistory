@@ -36,8 +36,8 @@ const others = siblings.map((b) => ({
   thumb: b.data.photos[0]?.src,
 }));
 ---
-<Base title={title} description={`${title}: part of stop ${n}, ${hub.data.title}, on the Jewish Beacon History Walk.`}>
-  <TopBar slot="header" backHref={hubHref} backLabel={`Stop ${n}`} label={`Stop ${n} of ${total}`} current={n} />
+<Base title={title} description={`${title}: part of stop ${n}, ${hub.data.title}, on the Jewish Beacon History Walk.`} footer={false}>
+  <TopBar slot="header" backHref={hubHref} backLabel={`Stop ${n}`} label={`Stop ${n} of ${total}`} page="businesses" />
   <div class="wrap stop">
     <PhotoCarousel photos={photos} label={title} />
     <h1>{title}</h1>
@@ -57,6 +57,9 @@ const others = siblings.map((b) => ({
 </Base>
 
 <style>
-  .stop h1 { margin: var(--space-5) 0 0; }
-  .stop h2 { margin-top: var(--space-7); }
+  .stop { display: flex; flex-direction: column; min-height: calc(100dvh - 52px); }
+  .stop > :global(.bottom-bar) { margin-top: auto; }
+  .stop h1 { margin: var(--space-5) 0 0; font-size: 26px; line-height: 1.2; }
+  .stop section { margin-bottom: var(--space-7); }
+  .stop h2 { margin: var(--space-6) 0 var(--space-2); font-size: 18px; }
 </style>

@@ -28,6 +28,7 @@ const total = audioSeconds(file);
           <svg class="i-pause" viewBox="0 0 24 24" aria-hidden="true"><path d="M7 5h3.5v14H7zM13.5 5H17v14h-3.5z" fill="currentColor" /></svg>
         </button>
         <div class="progress-area" hidden>
+          <p class="listen-label">Audio guide</p>
           <input type="range" class="seek" min="0" max={total ?? 0} step="1" value="0" aria-label="Position in the audio" data-listen-seek />
           <div class="times"><span data-listen-now>0:00</span><span data-listen-total>{total ? fmtTime(total) : ""}</span></div>
         </div>
@@ -88,29 +89,38 @@ const total = audioSeconds(file);
 
 <style>
   .listen-read { margin-top: var(--space-4); }
-  .tabs { display: grid; grid-template-columns: 1fr 1fr; gap: 4px; padding: 4px; background: var(--color-surface-sunken); border-radius: var(--radius-pill); }
+  .panel[data-panel="listen"] { margin-top: var(--space-3); }
+  .tabs { display: grid; grid-template-columns: 1fr 1fr; gap: 4px; padding: 4px; background: var(--color-surface-sunken); border-radius: var(--radius-md); }
   .tabs[hidden] { display: none; }
   [role="tab"] {
-    min-height: var(--tap-target); border: 0; border-radius: var(--radius-pill); background: transparent; cursor: pointer;
-    font: inherit; font-weight: var(--weight-medium); color: var(--color-text);
+    min-height: var(--tap-target); border: 0; border-radius: 9px; background: transparent; cursor: pointer;
+    font: inherit; font-weight: var(--weight-medium); font-size: 15px; color: var(--color-text);
   }
-  [role="tab"][aria-selected="true"] { background: var(--color-surface); box-shadow: var(--shadow-sm); }
+  [role="tab"][aria-selected="true"] { background: var(--color-surface); }
   .panel { margin-top: var(--space-4); }
   .listen-card {
-    display: flex; align-items: center; gap: var(--space-4);
-    padding: var(--space-4); background: var(--color-surface); border: 1px solid var(--color-border); border-radius: var(--radius-md);
+    display: flex; align-items: center; gap: 14px;
+    padding: var(--space-4); background: var(--color-surface); border: 1px solid var(--color-border); border-radius: 16px;
   }
   .play {
     flex: none; width: 4rem; height: 4rem; display: grid; place-items: center; border: 0; border-radius: 50%; cursor: pointer;
     background: var(--color-primary); color: var(--color-text-inverse);
   }
   .play:hover { background: var(--color-primary-hover); }
-  .play svg { width: 30px; height: 30px; }
+  .play svg { width: 26px; height: 26px; }
   .play .i-pause, .play[data-state="pause"] .i-play { display: none; }
   .play[data-state="pause"] .i-pause { display: block; }
-  .progress-area { flex: 1; min-width: 0; }
-  .seek { width: 100%; height: var(--tap-target); margin: 0; accent-color: var(--color-progress); }
-  .times { display: flex; justify-content: space-between; font-size: var(--text-sm); color: var(--color-text-muted); font-variant-numeric: tabular-nums; }
+  .progress-area { flex: 1; min-width: 0; display: grid; gap: 2px; }
+  .listen-label { text-transform: none; letter-spacing: normal; color: var(--color-text); margin: 0; font-weight: var(--weight-medium); font-size: 15px; }
+  /* A thin bar, as drawn; the input keeps a tall hit area and the keyboard. */
+  .seek { -webkit-appearance: none; appearance: none; width: 100%; height: 28px; margin: 0; background: transparent; cursor: pointer; }
+  .seek::-webkit-slider-runnable-track { height: 6px; border-radius: 3px; background: linear-gradient(to right, var(--color-progress) var(--p, 0%), var(--color-surface-sunken) var(--p, 0%)); }
+  .seek::-moz-range-track { height: 6px; border-radius: 3px; background: linear-gradient(to right, var(--color-progress) var(--p, 0%), var(--color-surface-sunken) var(--p, 0%)); }
+  .seek::-webkit-slider-thumb { -webkit-appearance: none; width: 6px; height: 6px; margin-top: 0; border: 0; border-radius: 50%; background: var(--color-progress); }
+  .seek::-moz-range-thumb { width: 6px; height: 6px; border: 0; border-radius: 50%; background: var(--color-progress); }
+  .seek:focus-visible::-webkit-slider-thumb { width: 16px; height: 16px; margin-top: -5px; }
+  .seek:focus-visible::-moz-range-thumb { width: 16px; height: 16px; }
+  .times { display: flex; justify-content: space-between; font-size: 13px; color: var(--color-text-muted); font-variant-numeric: tabular-nums; }
   .listen-card audio { width: 100%; }
   .read-only { margin-top: var(--space-4); }
   .prose :global(p) { margin: 0 0 var(--space-4); }

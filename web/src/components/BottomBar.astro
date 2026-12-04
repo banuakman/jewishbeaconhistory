@@ -1,11 +1,12 @@
 ---
-// The slate bar at the end of stop and business pages: where to go next.
-// On a stop: "Next, about a 3 minute walk" and the next stop.
-// On a business: "Back to stop 3".
+// The slate bar at the end of stop, business and partner pages: where to go
+// next. On a stop: "NEXT, ABOUT A 3 MINUTE WALK" and the next stop. On a
+// business: "Back to stop 3". The whole bar is one link; the round white
+// arrow is part of it.
 interface Props {
   href: string;
   kicker?: string; // small line above, e.g. "Next, about a 3 minute walk"
-  label: string; // e.g. "Stop 2: Lower Main Street"
+  label: string; // e.g. "Stop 2: West End of Main"
 }
 const { href, kicker, label } = Astro.props;
 ---
@@ -15,7 +16,9 @@ const { href, kicker, label } = Astro.props;
       {kicker && <span class="kicker">{kicker}</span>}
       <span class="label">{label}</span>
     </span>
-    <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M8.6 5.4 10 4l8 8-8 8-1.4-1.4 6.6-6.6z" fill="currentColor" /></svg>
+    <span class="arrow" aria-hidden="true">
+      <svg viewBox="0 0 24 24"><path d="M5 12h14M13 6l6 6-6 6" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" /></svg>
+    </span>
   </a>
 </nav>
 
@@ -23,12 +26,13 @@ const { href, kicker, label } = Astro.props;
   .bottom-bar { margin: var(--space-7) calc(-1 * var(--space-4)) 0; background: var(--color-chrome); }
   a {
     display: flex; align-items: center; gap: var(--space-3); min-height: 64px;
-    padding: var(--space-3) var(--space-4); color: var(--color-on-chrome); text-decoration: none;
+    padding: 14px var(--space-4) 18px; color: var(--color-on-chrome); text-decoration: none;
   }
   a:hover { background: var(--color-chrome-hover); color: var(--color-on-chrome); }
   .text { flex: 1; display: grid; gap: 2px; }
-  .kicker { font-size: var(--text-sm); color: var(--color-on-chrome-muted); }
-  .label { font-family: var(--font-serif); font-weight: var(--weight-heading); font-size: var(--text-lg); line-height: 1.3; }
-  svg { flex: none; width: 24px; height: 24px; }
-  @media (min-width: 64rem) { .bottom-bar { margin-inline: 0; border-radius: var(--radius-md); overflow: hidden; } }
+  .kicker { font-size: 12px; letter-spacing: 0.06em; text-transform: uppercase; color: var(--color-on-chrome-muted); }
+  .label { font-weight: var(--weight-medium); font-size: 16px; line-height: 1.3; }
+  .arrow { flex: none; width: 48px; height: 48px; display: grid; place-items: center; border-radius: 50%; background: var(--white); color: var(--color-chrome); }
+  .arrow svg { width: 22px; height: 22px; }
+  @media (min-width: 64rem) { .bottom-bar { margin-inline: 0; margin-bottom: var(--space-7); border-radius: var(--radius-md); overflow: hidden; } }
 </style>

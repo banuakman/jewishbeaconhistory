@@ -4,7 +4,7 @@ import { pwaInfo } from "virtual:pwa-info";
 import { ClientRouter } from "astro:transitions";
 import MiniPlayer from "../components/MiniPlayer.astro";
 import FirstVisit from "../components/FirstVisit.astro";
-import Header from "../components/Header.astro";
+import TopBar, { type MenuPage } from "../components/TopBar.astro";
 import UpdatePrompt from "../components/UpdatePrompt.astro";
 
 interface Props {
@@ -12,6 +12,7 @@ interface Props {
   description?: string;
   image?: string; // absolute path of a share image
   noindex?: boolean; // keep the page out of search engines
+  footer?: boolean; // stop and business pages end with their next-stop bar instead
 }
 const siteName = "Jewish Beacon History Walk";
 const {
@@ -19,7 +20,17 @@ const {
   description = "A free self-guided walking tour of the Jewish businesses that once lined Main Street in Beacon, NY, with audio, historical photos and an interactive map.",
   image,
   noindex = false,
+  footer = true,
 } = Astro.props;
+// Which menu row this page is, for pages using the default top bar.
+const pages: Record<string, MenuPage> = {
+  "/": "map",
+  "/businesses/": "businesses",
+  "/credits/": "credits",
+  "/beacon-hebrew-alliance/": "beacon-hebrew-alliance",
+  "/beacon-historical-society/": "beacon-historical-society",
+};
+const menuPage = pages[Astro.url.pathname];
 const fullTitle = title === siteName ? siteName : `${title} · ${siteName}`;
 const canonical = new URL(Astro.url.pathname, Astro.site);
 ---
@@ -48,17 +59,17 @@ const canonical = new URL(Astro.url.pathname, Astro.site);
   </head>
   <body>
     <a class="skip-link" href="#main">Skip to content</a>
-    {Astro.slots.has("header") ? <slot name="header" /> : <Header />}
+    {Astro.slots.has("header") ? <slot name="header" /> : <TopBar page={menuPage} />}
     <main id="main">
       <slot />
     </main>
-    <footer class="site-footer">
+    {footer && <footer class="site-footer">
       <div class="wrap">
         Produced by the Beacon Hebrew Alliance and the Beacon Historical Society.{" "}
         <a href="/credits/">Credits</a> · <a href="/#offline">Save the tour for offline</a> ·{" "}
         <a href="#" data-how-it-works>How this works</a>
       </div>
-    </footer>
+    </footer>}
     <div transition:persist="update-prompt"><UpdatePrompt /></div>
     <div transition:persist="audio-player"><MiniPlayer /></div>
     <div transition:persist="first-visit"><FirstVisit /></div>

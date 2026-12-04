@@ -20,6 +20,9 @@
   --map-ground: #ece5d8;     /* only if tiles are ever self-hosted or restyled */
   --map-water: #c9d6d8;
   --white: #ffffff;
+  --night: #15181c;          /* full-screen photo background */
+  --night-raised: #262b31;   /* panels and buttons on --night */
+  --night-muted: #c3c9d1;    /* secondary text on --night */
 
   /* ---- Color roles ---- */
   --color-page: var(--paper);
@@ -49,6 +52,12 @@
   --color-progress: var(--terracotta-600);
   --color-focus: var(--location-blue);       /* on paper, cream and band */
   --color-focus-on-chrome: var(--white);     /* on slate and terracotta surfaces */
+  --color-photo-backdrop: var(--ink);         /* behind a photo that doesn't fill its frame */
+  --color-viewer: var(--night);               /* full-screen photo */
+  --color-viewer-raised: var(--night-raised);
+  --color-on-viewer: var(--white);
+  --color-on-viewer-muted: var(--night-muted);
+  --photo-ratio: 2500 / 1370;                 /* the prepared shape of the tour's photos */
 
   /* ---- Type ---- */
   --font-serif: "Lora Variable", Lora, Georgia, serif;

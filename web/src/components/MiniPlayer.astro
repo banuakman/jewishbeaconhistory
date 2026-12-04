@@ -81,6 +81,7 @@
       if (card.dataset.seeking) continue;
       const t = mine ? audio.currentTime : 0;
       s.value = String(Math.floor(t));
+      s.style.setProperty("--p", `${(Number(s.max) ? (t / Number(s.max)) * 100 : 0).toFixed(2)}%`);
       s.setAttribute("aria-valuetext", `${fmt(t)} of ${total?.textContent || ""}`);
       now.textContent = fmt(t);
     }
@@ -118,6 +119,7 @@
     card.dataset.seeking = "1";
     const now = card.querySelector<HTMLElement>("[data-listen-now]");
     if (now) now.textContent = fmt(Number(s.value));
+    s.style.setProperty("--p", `${(Number(s.max) ? (Number(s.value) / Number(s.max)) * 100 : 0).toFixed(2)}%`);
   });
   document.addEventListener("change", (e) => {
     const s = (e.target as Element).closest?.<HTMLInputElement>("[data-listen-seek]");

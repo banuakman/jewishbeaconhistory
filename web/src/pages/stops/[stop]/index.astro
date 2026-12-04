@@ -37,8 +37,8 @@ const places = [
 ];
 const description = entry.body?.replace(/\s+/g, " ").trim().slice(0, 155);
 ---
-<Base title={`Stop ${number}: ${title}`} description={description}>
-  <TopBar slot="header" backHref="/" backLabel="Map" label={`Stop ${number} of ${total}`} current={number} />
+<Base title={`Stop ${number}: ${title}`} description={description} footer={false}>
+  <TopBar slot="header" backHref="/" backLabel="Map" label={`Stop ${number} of ${total}`} stop={number} />
   <div class="wrap stop">
     <PhotoCarousel photos={photos} label={title} />
     <h1>{title}</h1>
@@ -66,6 +66,9 @@ const description = entry.body?.replace(/\s+/g, " ").trim().slice(0, 155);
 </Base>
 
 <style>
-  .stop h1 { margin: var(--space-5) 0 0; }
-  .stop h2 { margin-top: var(--space-7); }
+  .stop { display: flex; flex-direction: column; min-height: calc(100dvh - 52px); }
+  .stop > :global(.bottom-bar) { margin-top: auto; }
+  .stop h1 { margin: var(--space-5) 0 0; font-size: 26px; line-height: 1.2; }
+  .stop section { margin-bottom: var(--space-7); }
+  .stop h2 { margin: var(--space-6) 0 var(--space-2); font-size: 18px; }
 </style>
