@@ -13,7 +13,7 @@ The tour is used in two ways, with one set of content:
 ## The look
 
 A warm paper base, with the slate blue of the printed postcard as the second
-colour so the site and the postcard belong together.
+color so the site and the postcard belong together.
 
 | Role | Token | Value |
 | --- | --- | --- |
@@ -37,19 +37,23 @@ colour so the site and the postcard belong together.
 
 ## Rules
 
-1. **Use tokens, not raw values.** Colours, sizes, spacing, corners and shadows
+1. **Use tokens, not raw values.** Colors, sizes, spacing, corners and shadows
    come from `src/styles/tokens.css`. Components use the role names
    (`--color-text`, `--color-primary`, `--space-4`), not the palette names
-   (`--slate-600`), so a colour can change in one place.
+   (`--slate-600`), so a color can change in one place.
 2. **Contrast.** Text and labels reach 4.5 : 1. White on slate is 7.9 : 1, white
    on terracotta 5.4 : 1, light labels on slate 5.3 : 1, terracotta on paper
-   4.7 : 1, muted text on paper 5.2 : 1. Muted text on the band colour is only
-   4.48 : 1, so use `--color-text` there.
+   4.7 : 1, muted text on paper 5.2 : 1. On the band color, muted text is only
+   4.48 : 1 and terracotta text 4.06 : 1, so use `--color-text` and
+   `--color-primary-on-sunken` (dark terracotta, 5.44 : 1) there. Sunken cards
+   do this automatically.
 3. **Tap targets** are at least 44 px (`--tap-target`). People use this on a
    phone while walking.
 4. **Spacing** uses the 4 px scale `--space-1` … `--space-8`.
-5. **Focus** is always visible: a 3 px ring in `--color-focus`. Don't remove
-   outlines.
+5. **Focus** is always visible: a 3 px ring in `--color-focus` (blue; 3.93 : 1
+   on paper, 3.37 : 1 on band). On slate or terracotta surfaces the blue is only
+   1.77 : 1, so put `class="on-chrome"` on those surfaces to switch to a white
+   ring (7.95 : 1). Don't remove outlines.
 6. **Motion.** Anything that moves by itself has a visible pause. Transitions
    are short and respect "reduce motion" in the phone's settings.
 7. **Content.** Text comes only from the content files. Don't add layers that
@@ -106,7 +110,7 @@ colour so the site and the postcard belong together.
   clicking a number jumps to that stop. The story scrolls on the right: stop
   number, title, photo with previous / next arrows, caption, a compact audio
   player, the text, business cards, and a link to the next stop.
-  - The map shows the stops and the two partner organisations only, no pins for
+  - The map shows the stops and the two partner organizations only, no pins for
     businesses.
   - The split screen never replaces real pages: every stop and business keeps
     its own URL with its full content.
@@ -144,7 +148,7 @@ end of the mobile stop list.
 | Component | Use it for |
 | --- | --- |
 | `Button` | Any button or button-styled link. `variant="primary"` for the one main action on a screen, default (outlined) for the rest, `quiet` for low-key actions, `icon` for icon-only (needs `aria-label`). |
-| `StopBadge` | The round stop number in lists and menus. |
+| `StopBadge` | The round stop number in lists and menus. `current` makes it terracotta, for the stop you are on. |
 | `Card` | A panel grouping related things, with an optional small label. |
 | `Notice` | A message with buttons. `floating` pins it to the bottom of the screen. |
 | `ProgressBar` | Downloads and other long tasks. |
@@ -170,6 +174,6 @@ from script should use `navigate()` from `astro:transitions/client`.
 
 ## Adding something new
 
-Build it from the components above first. If you need a new colour or size, add
+Build it from the components above first. If you need a new color or size, add
 a token to `tokens.css` and a line to the style guide page, rather than writing a
 hex value in a component.

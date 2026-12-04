@@ -1,5 +1,5 @@
 /*
- * Design tokens: the single source for colours, type, spacing and shape.
+ * Design tokens: the single source for colors, type, spacing and shape.
  * Components and pages use the role tokens (--color-text, --space-4 …),
  * never raw hex values. See web/DESIGN.md for the rules.
  */
@@ -21,7 +21,7 @@
   --map-water: #c9d6d8;
   --white: #ffffff;
 
-  /* ---- Colour roles ---- */
+  /* ---- Color roles ---- */
   --color-page: var(--paper);
   --color-surface: var(--cream);
   --color-surface-sunken: var(--band);
@@ -34,6 +34,7 @@
   --color-link-hover: var(--terracotta-600);
   --color-primary: var(--terracotta-600);
   --color-primary-hover: var(--terracotta-700);
+  --color-primary-on-sunken: var(--terracotta-700); /* terracotta text on the band color */
   --color-accent: var(--terracotta-600);
   --color-accent-strong: var(--terracotta-600);
   --color-chrome: var(--slate-600);           /* top bar, next-stop bar */
@@ -46,7 +47,8 @@
   --color-partner: var(--slate-600);
   --color-location: var(--location-blue);
   --color-progress: var(--terracotta-600);
-  --color-focus: var(--location-blue);
+  --color-focus: var(--location-blue);       /* on paper, cream and band */
+  --color-focus-on-chrome: var(--white);     /* on slate and terracotta surfaces */
 
   /* ---- Type ---- */
   --font-serif: "Lora Variable", Lora, Georgia, serif;

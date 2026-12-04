@@ -35,19 +35,21 @@ const contrast = [
   { name: "Terracotta on paper", fg: "#b4472b", bg: "#f4efe6", ratio: "4.7 : 1", pass: true },
   { name: "Muted text on paper", fg: "#6b6257", bg: "#f4efe6", ratio: "5.2 : 1", pass: true },
   { name: "Muted text on band", fg: "#6b6257", bg: "#e6ded0", ratio: "4.48 : 1", pass: false },
+  { name: "Terracotta text on band", fg: "#b4472b", bg: "#e6ded0", ratio: "4.06 : 1", pass: false },
+  { name: "Dark terracotta text on band", fg: "#943a23", bg: "#e6ded0", ratio: "5.44 : 1", pass: true },
 ];
 ---
 <Base title="Style guide" noindex>
   <div class="wrap sg">
     <p class="eyebrow">Design system</p>
     <h1>Style guide</h1>
-    <p class="prose">Every colour, size and component the tour uses, in one place. Values live in{" "}
+    <p class="prose">Every color, size and component the tour uses, in one place. Values live in{" "}
       <code>src/styles/tokens.css</code>; the rules are in <code>web/DESIGN.md</code>.</p>
 
     <h2>Contrast check</h2>
     <p class="prose">Text and labels need a contrast of at least 4.5 : 1 to be readable outdoors and by
-      people with low vision. Every pair the design uses passes, except muted text on the band colour, which is
-      just short: use the main text colour there.</p>
+      people with low vision. On the band color, muted text and terracotta text both fall short, so sunken
+      panels use the main text color and the darker terracotta instead.</p>
     <div class="contrast">
       {contrast.map((c) => (
         <figure>
@@ -57,6 +59,15 @@ const contrast = [
       ))}
     </div>
 
+    <h2>Focus ring</h2>
+    <p class="prose">The ring around a focused control needs 3 : 1 against what is behind it. Blue works on light
+      surfaces; on slate it is only 1.77 : 1, so anything inside <code>.on-chrome</code> gets a white ring (7.95 : 1).</p>
+    <div class="row focus-demo">
+      <div class="fd" style="background:var(--color-page)"><button class="button force-focus" type="button">Blue on paper, 3.93 : 1</button></div>
+      <div class="fd" style="background:var(--color-surface-sunken)"><button class="button force-focus" type="button">Blue on band, 3.37 : 1</button></div>
+      <div class="fd on-chrome" style="background:var(--color-chrome)"><button class="button force-focus" type="button">White on slate, 7.95 : 1</button></div>
+    </div>
+
     <h2>Palette</h2>
     <ul class="swatches">
       {palette.map(([name, hex, use]) => (
@@ -64,8 +75,8 @@ const contrast = [
       ))}
     </ul>
 
-    <h2>Colour roles</h2>
-    <p class="prose">Components use these names, so a colour can change in one place.</p>
+    <h2>Color roles</h2>
+    <p class="prose">Components use these names, so a color can change in one place.</p>
     <ul class="swatches roles">
       {roles.map((name) => (
         <li><span class="sw" style={`background:var(${name})`}></span><code>{name}</code></li>
@@ -105,12 +116,13 @@ const contrast = [
     <h2>Stop badges</h2>
     <div class="row">
       {[1, 2, 3, 10].map((n) => <StopBadge number={n} />)}
+      <StopBadge number={5} current /> <small>current stop</small>
       <StopBadge number={4} size="small" />
     </div>
 
     <h2>Cards</h2>
     <div class="grid">
-      <Card label="Audio guide"><p style="margin:0">A soft panel on the band colour.</p></Card>
+      <Card label="Audio guide"><p style="margin:0">A soft panel on the band color.</p></Card>
       <Card label="Offline" variant="outlined"><p style="margin:0">An outlined panel, used for the download box.</p></Card>
     </div>
 
@@ -153,5 +165,7 @@ const contrast = [
   .contrast figure { margin: 0; }
   .chip { display: flex; align-items: center; gap: var(--space-3); padding: var(--space-3) var(--space-4); border-radius: var(--radius-md); font-weight: var(--weight-bold); border: 1px solid var(--color-border); }
   .chip span { display: grid; place-items: center; width: 2rem; height: 2rem; border-radius: 50%; border: 2px solid; }
+  .focus-demo .fd { padding: var(--space-4); border-radius: var(--radius-md); }
+  .force-focus { outline: 3px solid var(--color-focus); outline-offset: 2px; }
   .contrast figcaption { font-size: var(--text-sm); margin-top: var(--space-2); }
 </style>
