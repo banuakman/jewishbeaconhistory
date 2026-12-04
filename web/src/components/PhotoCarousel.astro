@@ -236,8 +236,13 @@ const n = photos.length;
   .arrow:disabled { opacity: 0; pointer-events: none; }
   .prev { left: var(--space-2); }
   .next { right: var(--space-2); }
-  .dots { position: absolute; left: 0; right: 0; bottom: var(--space-3); display: flex; justify-content: center; gap: 6px; pointer-events: none; }
-  .dot { width: 7px; height: 7px; border-radius: 50%; background: rgba(255, 255, 255, 0.5); box-shadow: 0 0 2px rgba(0, 0, 0, 0.4); }
+  /* A small dark pill behind the dots keeps them visible on light photos. */
+  .dots {
+    position: absolute; left: 50%; bottom: var(--space-2); transform: translateX(-50%);
+    display: flex; gap: 6px; padding: 6px 9px; border-radius: var(--radius-pill);
+    background: rgba(21, 24, 28, 0.55); pointer-events: none;
+  }
+  .dot { width: 7px; height: 7px; border-radius: 50%; background: rgba(255, 255, 255, 0.55); }
   .dot.on { background: var(--white); }
   .captions { padding: 10px var(--space-4) 0; }
   .caption { margin: 0; font-size: var(--text-sm); line-height: 1.45; }

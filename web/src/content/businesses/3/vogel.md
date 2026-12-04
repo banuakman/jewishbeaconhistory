@@ -17,6 +17,8 @@ photos:
 
 Owner: Max Vogel  
 Date established: 1937  
-Original Address: Bank SquareSecond Address: 234 MainCurrent Address: 1475 NY-9D, Wappingers Falls
+Original Address: Bank Square  
+Second Address: 234 Main  
+Current Address: 1475 NY-9D, Wappingers Falls
 
 Vogel Pharmacy was a mainstay in Beacon for over seventy-five years, first starting out on Bank Square, and then moving in 1956 to 234 Main Street where it stayed well into the 2010s. Today it still operates as a community pharmacy in the Dutchess Stadium complex in Wappingers. Max Vogel, the original owner, and his wife Jeanette were members of the Beacon Hebrew Alliance. They were also very active in the civic life of Beacon, including serving on committees for local schools and participating in the Southern Dutchess Singers, the Civic Music Society, Highland Hospital, and Beacon’s Golden Jubilee celebration (50th anniversary) in 1963. In 1968, the Vogels sold the business and retired to Florida.

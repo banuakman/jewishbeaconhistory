@@ -20,6 +20,7 @@ photos:
 
 Owner: Sidney & Rose Schuman, later their daughter Sydell ran the store with her husband John Ligotino  
 Date established: 1920  
-Original Address: 215 Main StreetSecond Address: 324 Main Street
+Original Address: 215 Main Street  
+Second Address: 324 Main Street
 
 Schuman’s Army and Navy Stores sold everything from boots to overalls to fishing tackle. The owner/proprietor Sidney Schuman was a pillar of both the Beacon Business community and the Beacon Jewish community. He served on the board of the Beacon Hebrew Alliance and was the co-chair of the building committee in 1928-29, responsible for raising funds to build the new synagogue. Before the synagogue was built, Beacon Hebrew Alliance would hold its services and meetings in Schuman’s store. He also was secretary of the Beacon Retail Group, a life-member of the Tompkins Hose Company, and served on the Beacon Board of Education. After Sid retired to Florida with his wife Rose, their daughter Sydell took over the store and ran it with her husband John Ligotino at a new location at 324 Main Street until 1991.
