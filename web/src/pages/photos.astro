@@ -70,22 +70,29 @@ const places = [...new Map(items.map((it) => [it.place, it])).values()];
 
   <dialog class="viewer on-chrome" aria-label="Photo" data-archive-viewer>
     <div class="v-head">
-      <button type="button" class="v-btn" data-close aria-label="Close photo">
+      <span class="v-spacer"></span>
+      <p class="v-count" data-v-count></p>
+      {/* Phone: top right of the screen. Desktop: the one on the photo's corner below. */}
+      <button type="button" class="v-btn v-close-screen" data-close aria-label="Close photo">
         <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 6l12 12M18 6 6 18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" /></svg>
       </button>
-      <p class="v-count" data-v-count></p>
-      <span class="v-spacer"></span>
     </div>
     <div class="v-body" data-v-body>
-      <button type="button" class="v-btn v-arrow" data-v-prev aria-label="Previous photo">
-        <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M15 18l-6-6 6-6" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" /></svg>
-      </button>
-      <img alt="" data-v-img />
-      <button type="button" class="v-btn v-arrow" data-v-next aria-label="Next photo">
-        <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M9 6l6 6-6 6" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" /></svg>
-      </button>
+      <div class="v-frame" data-v-frame>
+        <img alt="" data-v-img />
+        <button type="button" class="v-close-photo" data-close aria-label="Close photo">
+          <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 6l12 12M18 6 6 18" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" /></svg>
+          <span aria-hidden="true">Close</span>
+        </button>
+        <button type="button" class="v-btn v-arrow v-prev" data-v-prev aria-label="Previous photo">
+          <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M15 18l-6-6 6-6" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" /></svg>
+        </button>
+        <button type="button" class="v-btn v-arrow v-next" data-v-next aria-label="Next photo">
+          <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M9 6l6 6-6 6" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" /></svg>
+        </button>
+      </div>
+      <p class="v-caption" data-v-caption></p>
     </div>
-    <p class="v-caption" data-v-caption></p>
   </dialog>
 </Base>
 
@@ -120,6 +127,7 @@ const places = [...new Map(items.map((it) => [it.place, it])).values()];
     const img = viewer.querySelector<HTMLImageElement>("[data-v-img]")!;
     const cap = viewer.querySelector<HTMLElement>("[data-v-caption]")!;
     const cnt = viewer.querySelector<HTMLElement>("[data-v-count]")!;
+    const frame = viewer.querySelector<HTMLElement>("[data-v-frame]")!;
     let list: HTMLElement[] = [];
     let at = 0;
     let opener: HTMLElement | null = null;
@@ -130,6 +138,9 @@ const places = [...new Map(items.map((it) => [it.place, it])).values()];
       const thumb = btn.querySelector("img")!;
       img.src = btn.dataset.full!;
       img.alt = thumb.alt;
+      // The frame takes the photo's shape, so the close button and arrows sit on its edges.
+      if (thumb.naturalWidth) frame.style.setProperty("--r", `${thumb.naturalWidth} / ${thumb.naturalHeight}`);
+      else if (thumb.width) frame.style.setProperty("--r", `${thumb.width} / ${thumb.height}`);
       const fc = li.querySelector("figcaption")!;
       cap.innerHTML = "";
       cap.append(fc.querySelector(".cap")!.cloneNode(true));
@@ -146,25 +157,18 @@ const places = [...new Map(items.map((it) => [it.place, it])).values()];
       show(list.indexOf(btn.closest("li")!));
       viewer.showModal();
     });
-    viewer.querySelector("[data-close]")!.addEventListener("click", () => viewer.close());
+    for (const b of viewer.querySelectorAll("[data-close]")) b.addEventListener("click", () => viewer.close());
     viewer.querySelector("[data-v-prev]")!.addEventListener("click", () => show(at - 1));
     viewer.querySelector("[data-v-next]")!.addEventListener("click", () => show(at + 1));
     viewer.addEventListener("keydown", (e) => {
       if (e.key === "ArrowLeft") show(at - 1);
       if (e.key === "ArrowRight") show(at + 1);
     });
-    // A click outside the photo and its controls closes it.
+    // A click on the dark margin around the photo closes it; a click on the
+    // photo itself does not.
     viewer.addEventListener("click", (e) => {
       const t = e.target as Element;
-      if (t === viewer || t.matches("[data-v-body]")) return viewer.close();
-      // The image box is wider than the photo: a click in its empty sides closes too.
-      if (t === img && img.naturalWidth) {
-        const r = img.getBoundingClientRect();
-        const s = Math.min(r.width / img.naturalWidth, r.height / img.naturalHeight);
-        const w = img.naturalWidth * s, h = img.naturalHeight * s;
-        const x = e.clientX - r.left - (r.width - w) / 2, y = e.clientY - r.top - (r.height - h) / 2;
-        if (x < 0 || y < 0 || x > w || y > h) viewer.close();
-      }
+      if (t === viewer || t.matches("[data-v-body], .v-head, .v-spacer, .v-count")) viewer.close();
     });
     viewer.addEventListener("close", () => { img.removeAttribute("src"); opener?.focus(); });
   });
@@ -185,7 +189,7 @@ const places = [...new Map(items.map((it) => [it.place, it])).values()];
   .open :global(img) { display: block; width: 100%; height: 100%; object-fit: contain; }
   figcaption { margin-top: 6px; font-size: 13px; line-height: 1.4; }
   /* Caption and credit always show in full and wrap; cards in a row can differ in height. */
-  .txt { display: block; overflow-wrap: anywhere; }
+  .txt { display: block; overflow-wrap: anywhere; text-wrap: pretty; }
   .credit { color: var(--color-text-muted); font-style: italic; }
   .from { display: block; margin-top: 2px; font-weight: var(--weight-medium); }
   @media (min-width: 64rem) {
@@ -206,9 +210,31 @@ const places = [...new Map(items.map((it) => [it.place, it])).values()];
   .v-btn:hover { background: var(--color-viewer-raised); }
   .v-btn svg { width: 24px; height: 24px; }
   .v-btn[hidden] { display: none; }
-  .v-body { flex: 1; min-height: 0; display: flex; align-items: center; gap: var(--space-2); padding: 0 var(--space-2); }
-  .v-body img { flex: 1; min-width: 0; height: 100%; object-fit: contain; }
-  .v-arrow { flex: none; background: var(--color-viewer-raised); }
-  .v-caption { margin: 0 auto; padding: var(--space-3) 20px var(--space-5); max-width: var(--measure-prose); font-size: 15px; line-height: 1.45; }
+  .v-body { flex: 1; min-height: 0; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: var(--space-4); padding: 0 var(--space-3) var(--space-5); }
+  /* The frame is exactly the photo's shape (--r, set when it opens). */
+  .v-frame { position: relative; width: min(100%, calc(66dvh * (var(--r, 4 / 3)))); aspect-ratio: var(--r, 4 / 3); }
+  .v-frame img { display: block; width: 100%; height: 100%; object-fit: contain; }
+  .v-arrow { position: absolute; top: 50%; transform: translateY(-50%); background: var(--color-viewer-raised); }
+  .v-prev { left: 8px; }
+  .v-next { right: 8px; }
+  .v-close-photo { display: none; }
+  /* Desktop: a dark margin all round the photo (a click there closes it);
+     "Close" with the X on the photo's top-right corner; arrows on its edges. */
+  @media (min-width: 64rem) {
+    .v-close-screen { visibility: hidden; }
+    .v-frame { width: min(calc(100vw - 128px), calc(66dvh * (var(--r, 4 / 3)))); }
+    .v-close-photo {
+      position: absolute; top: 12px; right: 12px; display: inline-flex; align-items: center; gap: 6px;
+      height: 40px; padding: 0 14px 0 10px; border: 0; border-radius: var(--radius-pill);
+      background: rgba(21, 24, 28, 0.78); color: var(--color-on-viewer); font: inherit; font-size: 14px; font-weight: var(--weight-medium); cursor: pointer;
+    }
+    .v-close-photo:hover { background: rgba(21, 24, 28, 0.92); }
+    .v-close-photo svg { width: 18px; height: 18px; }
+    .v-arrow { background: rgba(255, 255, 255, 0.92); color: var(--color-chrome); }
+    .v-arrow:hover { background: var(--white); }
+    .v-prev { left: 12px; }
+    .v-next { right: 12px; }
+  }
+  .v-caption { margin: 0; padding: 0 8px; width: 100%; box-sizing: border-box; max-width: var(--measure-prose); font-size: 15px; line-height: 1.45; text-wrap: pretty; }
   .v-caption :global(.credit) { color: var(--color-on-viewer-muted); }
 </style>

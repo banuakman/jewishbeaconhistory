@@ -34,6 +34,12 @@ h2 { font-size: var(--text-xl); margin: var(--space-7) 0 var(--space-2); }
 .wrap { max-width: var(--measure); margin: 0 auto; padding: 0 var(--space-4); }
 .prose { max-width: var(--measure-prose); }
 .prose p { margin: 0 0 var(--space-4); }
+
+/* Line breaks: no single word left alone on the last line of a paragraph,
+   caption or credit; headings split into even lines. Browsers that don't
+   support text-wrap simply wrap as usual (no script fallback). */
+p, li, figcaption, blockquote { text-wrap: pretty; }
+h1, h2, h3, h4 { text-wrap: balance; }
 .eyebrow { font-size: var(--text-sm); letter-spacing: 0.04em; text-transform: uppercase; color: var(--color-text-muted); margin: var(--space-5) 0 var(--space-1); }
 .eyebrow a { color: inherit; }
 .visually-hidden { position: absolute !important; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }
