@@ -1,0 +1,145 @@
+---
+// The slate top bar and the full-screen menu. On a stop or business page the
+// bar has a back link and "STOP 3 OF 10"; elsewhere it has the site name. The
+// menu button (icon only) opens the menu: Map, Tour stops (expandable), All
+// businesses, the two partner organizations, Credits, and the save card
+// pinned to the bottom. The page you are on is highlighted with a band-colored
+// row, bold text and aria-current. See "Mobile: top bar and menu" in
+// web/DESIGN.md.
+import { getCollection } from "astro:content";
+import StopBadge from "./StopBadge.astro";
+
+export type MenuPage = "map" | "businesses" | "credits" | "beacon-hebrew-alliance" | "beacon-historical-society";
+interface Props {
+  backHref?: string;
+  backLabel?: string; // "Map", "Stop 3"
+  label?: string; // "Stop 3 of 10"
+  stop?: number; // on a stop page: that stop (Tour stops starts open)
+  page?: MenuPage; // otherwise: the menu row for this page
+}
+const { backHref, backLabel, label, stop, page } = Astro.props;
+const stops = (await getCollection("stops")).sort((a, b) => a.data.number - b.data.number);
+const open = stop !== undefined;
+const cur = (p: MenuPage) => (page === p ? "page" : undefined);
+// Photo archive joins the list when its page exists.
+const links: { href: string; text: string; key: MenuPage }[] = [
+  { href: "/businesses/", text: "All businesses", key: "businesses" },
+  { href: "/beacon-hebrew-alliance/", text: "Beacon Hebrew Alliance", key: "beacon-hebrew-alliance" },
+  { href: "/beacon-historical-society/", text: "Beacon Historical Society", key: "beacon-historical-society" },
+  { href: "/credits/", text: "Credits", key: "credits" },
+];
+---
+<header class="top-bar">
+  <div class="inner on-chrome">
+    {backHref ? (
+      <a class="back" href={backHref}>
+        <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M15 18l-6-6 6-6" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" /></svg>
+        {backLabel}
+      </a>
+    ) : (
+      <a class="site" href="/">Jewish Beacon History Walk</a>
+    )}
+    {label && <p class="where">{label}</p>}
+    <button type="button" class="menu-button" aria-label="Menu" aria-haspopup="dialog" data-menu-open>
+      <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 7h16M4 12h16M4 17h16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" /></svg>
+    </button>
+  </div>
+  <dialog class="menu" aria-label="Menu" data-menu>
+    <div class="menu-head on-chrome">
+      <a class="site" href="/">Jewish Beacon History Walk</a>
+      <button type="button" class="close" data-menu-close aria-label="Close menu">
+        <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 6l12 12M18 6 6 18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" /></svg>
+      </button>
+    </div>
+    <nav aria-label="Menu" class="menu-nav">
+      <ul>
+        <li><a class="row" href="/" aria-current={cur("map")}>Map</a></li>
+        <li>
+          <button type="button" class="row toggle" aria-expanded={String(open)} aria-controls="menu-stops" data-stops-toggle>
+            Tour stops
+            <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 9l6 6 6-6" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" /></svg>
+          </button>
+          <ol id="menu-stops" class="stops" hidden={!open}>
+            {stops.map((s) => (
+              <li>
+                <a href={`/stops/${s.data.number}/`} aria-current={stop === s.data.number ? "page" : undefined}>
+                  <StopBadge number={s.data.number} size="small" current={stop === s.data.number} />{s.data.title}
+                </a>
+              </li>
+            ))}
+          </ol>
+        </li>
+        {links.map((l) => <li><a class="row" href={l.href} aria-current={cur(l.key)}>{l.text}</a></li>)}
+      </ul>
+    </nav>
+    <div class="save">
+      <p><strong>Save the tour to this phone</strong><span>Use it offline on your walk</span></p>
+      <a class="save-button" href="/#offline">Save</a>
+    </div>
+  </dialog>
+</header>
+
+<script>
+  document.addEventListener("click", (e) => {
+    const t = e.target as Element;
+    const menu = document.querySelector<HTMLDialogElement>("[data-menu]");
+    if (!menu) return;
+    if (t.closest("[data-menu-open]")) menu.showModal();
+    else if (t.closest("[data-menu-close]")) menu.close();
+    else if (menu.open && t.closest("[data-menu] a")) menu.close();
+    else {
+      const toggle = t.closest<HTMLButtonElement>("[data-stops-toggle]");
+      if (!toggle) return;
+      const open = toggle.getAttribute("aria-expanded") !== "true";
+      toggle.setAttribute("aria-expanded", String(open));
+      document.getElementById(toggle.getAttribute("aria-controls")!)!.hidden = !open;
+    }
+  });
+</script>
+
+<style>
+  .top-bar { position: sticky; top: 0; z-index: var(--z-header); background: var(--color-chrome); color: var(--color-on-chrome); }
+  .inner { max-width: var(--measure); margin: 0 auto; height: 52px; padding: 4px var(--space-2); box-sizing: border-box; display: flex; align-items: center; gap: var(--space-2); }
+  .back, .site { display: inline-flex; align-items: center; gap: 6px; min-height: var(--tap-target); padding: 0 var(--space-2); color: var(--color-on-chrome); text-decoration: none; border-radius: var(--radius-sm); }
+  .back { font-weight: var(--weight-medium); font-size: 15px; }
+  .site { font-weight: var(--weight-bold); font-size: var(--text-base); }
+  .back:hover, .site:hover, .menu-button:hover { background: var(--color-chrome-hover); color: var(--color-on-chrome); }
+  .back svg { width: 18px; height: 18px; }
+  .where { flex: 1; margin: 0; text-align: center; font-size: 13px; letter-spacing: 0.06em; text-transform: uppercase; white-space: nowrap; }
+  .menu-button { margin-left: auto; width: var(--tap-target); height: var(--tap-target); display: grid; place-items: center; background: none; border: 0; border-radius: var(--radius-sm); color: var(--color-on-chrome); cursor: pointer; }
+  .menu-button svg { width: 22px; height: 22px; }
+  .where + .menu-button { margin-left: 0; }
+
+  .menu {
+    width: 100vw; height: 100dvh; max-width: none; max-height: none; margin: 0; padding: 0; border: 0;
+    background: var(--color-page); color: var(--color-text);
+    display: none; flex-direction: column;
+  }
+  .menu[open] { display: flex; }
+  .menu::backdrop { background: var(--color-page); }
+  .menu-head { flex: none; display: flex; align-items: center; justify-content: space-between; height: 52px; padding: 4px var(--space-2) 4px var(--space-2); box-sizing: border-box; background: var(--color-chrome); color: var(--color-on-chrome); }
+  .close { width: var(--tap-target); height: var(--tap-target); display: grid; place-items: center; background: none; border: 0; color: inherit; border-radius: var(--radius-sm); cursor: pointer; }
+  .close svg { width: 22px; height: 22px; }
+  .menu-nav { flex: 1; overflow-y: auto; }
+  .menu-nav ul, .menu-nav ol { list-style: none; margin: 0; padding: 0; }
+  .menu-nav > ul > li + li { border-top: 1px solid var(--color-border); }
+  .row {
+    display: flex; align-items: center; justify-content: space-between; width: 100%; min-height: 52px; padding: 0 var(--space-4); box-sizing: border-box;
+    border: 0; background: none; color: var(--color-text); font: inherit; font-weight: var(--weight-medium); font-size: 16px; text-align: left; text-decoration: none; cursor: pointer;
+  }
+  .row:hover { background: var(--color-surface-sunken); color: var(--color-text); }
+  .toggle svg { width: 20px; height: 20px; transition: transform 0.15s; }
+  .toggle[aria-expanded="true"] svg { transform: rotate(180deg); }
+  .stops { padding-bottom: var(--space-2) !important; }
+  .stops a { display: flex; align-items: center; gap: var(--space-3); min-height: var(--tap-target); padding: 0 var(--space-4) 0 28px; color: var(--color-text); font-size: 15px; text-decoration: none; }
+  .stops a:hover { background: var(--color-surface-sunken); color: var(--color-text); }
+  .menu-nav [aria-current="page"] { background: var(--color-surface-sunken); font-weight: var(--weight-bold); }
+  .save { flex: none; display: flex; align-items: center; gap: var(--space-3); padding: 14px var(--space-4) 18px; background: var(--color-surface-sunken); }
+  .save p { flex: 1; margin: 0; display: grid; font-size: 13px; }
+  .save strong { font-size: var(--text-sm); }
+  .save span { white-space: nowrap; }
+  .save-button { display: inline-flex; align-items: center; min-height: var(--tap-target); padding: 0 var(--space-4); border-radius: var(--radius-pill); background: var(--color-primary); color: var(--color-text-inverse); font-weight: var(--weight-medium); font-size: var(--text-sm); text-decoration: none; }
+  .save-button:hover { background: var(--color-primary-hover); color: var(--color-text-inverse); }
+  .save-button:focus-visible { outline-color: var(--color-focus); }
+  @media (prefers-reduced-motion: reduce) { .toggle svg { transition: none; } }
+</style>

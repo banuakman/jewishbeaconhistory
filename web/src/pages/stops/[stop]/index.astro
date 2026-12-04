@@ -1,19 +1,24 @@
 ---
+// A stop page, top to bottom: slate top bar, photos with caption and credit,
+// title, Listen / Read, the businesses at this stop, and the next stop.
+// See "Screens" in web/DESIGN.md.
 import { getCollection, render } from "astro:content";
 import Base from "../../../layouts/Base.astro";
-import Gallery from "../../../components/Gallery.astro";
-import AudioGuide from "../../../components/AudioGuide.astro";
-import TourMap from "../../../components/TourMap.astro";
-import Button from "../../../components/Button.astro";
+import TopBar from "../../../components/TopBar.astro";
+import PhotoCarousel from "../../../components/PhotoCarousel.astro";
+import ListenRead from "../../../components/ListenRead.astro";
+import PlaceList from "../../../components/PlaceList.astro";
+import BottomBar from "../../../components/BottomBar.astro";
+import { established, walkMinutes } from "../../../lib/tour";
 
 export async function getStaticPaths() {
   const stops = (await getCollection("stops")).sort((a, b) => a.data.number - b.data.number);
   return stops.map((entry, i) => ({
     params: { stop: String(entry.data.number) },
-    props: { entry, prev: stops[i - 1], next: stops[i + 1], total: stops.length },
+    props: { entry, next: stops[i + 1], total: stops.length },
   }));
 }
-const { entry, prev, next, total } = Astro.props;
+const { entry, next, total } = Astro.props;
 const { number, title, photos, audio } = entry.data;
 const { Content } = await render(entry);
 
@@ -21,50 +26,49 @@ const businesses = (await getCollection("businesses", (b) => b.data.stop === num
   (a, b) => a.data.order - b.data.order,
 );
 const partners = await getCollection("partners", (p) => entry.data.partners.includes(p.id));
+const places = [
+  ...businesses.map((b) => ({
+    href: `/stops/${b.id}/`,
+    name: b.data.title,
+    established: established(b.id, b.body)?.label,
+    thumb: b.data.photos[0]?.src,
+  })),
+  ...partners.map((p) => ({ href: `/${p.id}/`, name: p.data.title, thumb: p.data.photos[0]?.src })),
+];
 const description = entry.body?.replace(/\s+/g, " ").trim().slice(0, 155);
 ---
-<Base title={`Stop ${number}: ${title}`} description={description}>
-  <div class="wrap">
-    <p class="eyebrow"><a href="/">Map</a> · Stop {number} of {total}</p>
+<Base title={`Stop ${number}: ${title}`} description={description} footer={false}>
+  <TopBar slot="header" backHref="/" backLabel="Map" label={`Stop ${number} of ${total}`} stop={number} />
+  <div class="wrap stop">
+    <PhotoCarousel photos={photos} label={title} />
     <h1>{title}</h1>
-    <Gallery photos={photos} label={title} />
-    <AudioGuide file={audio} title={`Stop ${number}: ${title}`} />
-    <div class="prose"><Content /></div>
+    <ListenRead file={audio} title={`Stop ${number}: ${title}`} id="stop">
+      <Content />
+    </ListenRead>
 
-    {(businesses.length > 0 || partners.length > 0) && (
+    {places.length > 0 && (
       <section aria-labelledby="biz">
-        <h2 id="biz">Jewish businesses at this stop</h2>
-        <ul class="link-list">
-          {businesses.map((b) => (
-            <li><a href={`/stops/${b.id}/`}>{b.data.listLabel}</a></li>
-          ))}
-          {partners.map((p) => (
-            <li><a href={`/${p.id}/`}>{p.data.title}</a></li>
-          ))}
-        </ul>
+        <h2 id="biz">Businesses at this stop</h2>
+        <PlaceList places={places} />
       </section>
     )}
 
-    <nav class="stop-nav" aria-label="Tour stops">
-      {prev ? (
-        <Button href={`/stops/${prev.data.number}/`} rel="prev">‹ Stop {prev.data.number}<span class="t">: {prev.data.title}</span></Button>
-      ) : <span></span>}
-      {next ? (
-        <Button variant="primary" href={`/stops/${next.data.number}/`} rel="next">Stop {next.data.number}<span class="t">: {next.data.title}</span> ›</Button>
-      ) : (
-        <Button variant="primary" href="/">Back to the map</Button>
-      )}
-    </nav>
-
-    <h2>Where you are</h2>
-    <TourMap focus={number} compact />
+    {next ? (
+      <BottomBar
+        href={`/stops/${next.data.number}/`}
+        kicker={`Next, about a ${walkMinutes(entry.data, next.data)} minute walk`}
+        label={`Stop ${next.data.number}: ${next.data.title}`}
+      />
+    ) : (
+      <BottomBar href="/" kicker="That was the last stop" label="Back to the map" />
+    )}
   </div>
 </Base>
 
 <style>
-  .prose { margin-top: var(--space-5); }
-  .stop-nav { display: flex; justify-content: space-between; gap: var(--space-3); margin: var(--space-7) 0 0; }
-  .stop-nav :global(.button) { max-width: 48%; }
-  .stop-nav .t { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-  @media (max-width: 40rem) { .stop-nav .t { display: none; } }
+  .stop { display: flex; flex-direction: column; min-height: calc(100dvh - 52px); }
+  .stop > :global(.bottom-bar) { margin-top: auto; }
+  .stop h1 { margin: var(--space-5) 0 0; font-size: 26px; line-height: 1.2; }
+  .stop section { margin-bottom: var(--space-7); }
+  .stop h2 { margin: var(--space-6) 0 var(--space-2); font-size: 18px; }
 </style>

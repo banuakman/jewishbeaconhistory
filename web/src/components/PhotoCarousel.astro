@@ -1,0 +1,291 @@
+---
+// The photos of a stop, business or partner page. A frame in the photos' own
+// prepared shape (2500 × 1370), edge to edge on a phone: those photos fill it
+// with nothing cut off, and any other shape sits whole inside it on a dark
+// backdrop. Never cropped. Swipe (or the arrows / arrow keys) to move; dots on
+// the photo show where you are; the caption and credit sit underneath.
+// The button on the photo (or a click on it) opens the full-screen viewer:
+// whole photos on a dark screen, "N of M", caption and credit, and a small
+// audio bar while the tour audio is loaded. Escape or the close button closes
+// it. See "Photo frame" and "Mobile: photos and narration" in web/DESIGN.md.
+import { Image } from "astro:assets";
+
+interface Photo {
+  src: ImageMetadata;
+  caption: string;
+  credit?: string;
+  alt?: string;
+}
+interface Props {
+  photos: Photo[];
+  label: string;
+}
+const { photos, label } = Astro.props;
+const many = photos.length > 1;
+const n = photos.length;
+---
+{n > 0 && (
+  <section class="carousel" aria-roledescription="carousel" aria-label={`Photos: ${label}`} data-carousel>
+    <div class="stage">
+      <ul class="track" tabindex="0" data-track aria-label={many ? `${n} photos. Swipe or use the arrow keys.` : undefined}>
+        {photos.map((p, i) => (
+          <li aria-roledescription="slide" aria-label={`${i + 1} of ${n}`}>
+            <Image
+              src={p.src}
+              alt={p.alt ?? ""}
+              widths={[480, 800, 1200, 1600]}
+              sizes="(min-width: 1024px) 1024px, 100vw"
+              loading={i === 0 ? "eager" : "lazy"}
+              fetchpriority={i === 0 ? "high" : undefined}
+              data-open-viewer
+            />
+          </li>
+        ))}
+      </ul>
+      <button type="button" class="on-photo full" data-open-viewer aria-label="View photos full screen" hidden>
+        <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 9V4h5M20 9V4h-5M4 15v5h5M20 15v5h-5" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" /></svg>
+      </button>
+      {many && (
+        <>
+          <button type="button" class="arrow prev" data-prev aria-label="Previous photo">
+            <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M15.4 5.4 14 4l-8 8 8 8 1.4-1.4L8.8 12z" fill="currentColor" /></svg>
+          </button>
+          <button type="button" class="arrow next" data-next aria-label="Next photo">
+            <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M8.6 5.4 10 4l8 8-8 8-1.4-1.4 6.6-6.6z" fill="currentColor" /></svg>
+          </button>
+          <div class="dots" aria-hidden="true">
+            {photos.map((_, i) => <span class:list={["dot", { on: i === 0 }]}></span>)}
+          </div>
+        </>
+      )}
+    </div>
+    <div class="captions" aria-live="polite">
+      {photos.map((p, i) => (
+        <p class="caption" data-caption hidden={i !== 0}>
+          {p.caption}{p.credit && <> <span class="credit">{p.credit}</span></>}
+        </p>
+      ))}
+    </div>
+
+    <dialog class="viewer on-chrome" aria-label={`Photos: ${label}`} data-viewer>
+      <div class="v-head">
+        <button type="button" class="v-close" data-viewer-close aria-label="Close photo">
+          <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 6l12 12M18 6 6 18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" /></svg>
+        </button>
+        <p class="v-count" data-viewer-count>1 of {n}</p>
+        <span class="v-spacer"></span>
+      </div>
+      <ul class="v-track" tabindex="0" data-viewer-track>
+        {photos.map((p, i) => (
+          <li data-viewer-slide>
+            <div class="v-frame">
+              <Image src={p.src} alt={p.alt ?? ""} widths={[800, 1200, 1600]} sizes="100vw" loading="lazy" />
+            </div>
+            <p class="v-caption">
+              {p.caption}{p.credit && <> <span class="v-credit">{p.credit}</span></>}
+            </p>
+            {i === 0 && <p class="v-hint">{many ? "Pinch to zoom. Swipe for the next photo." : "Pinch to zoom."}</p>}
+          </li>
+        ))}
+      </ul>
+      {many && (
+        <>
+          <button type="button" class="arrow v-prev" data-viewer-prev aria-label="Previous photo">
+            <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M15.4 5.4 14 4l-8 8 8 8 1.4-1.4L8.8 12z" fill="currentColor" /></svg>
+          </button>
+          <button type="button" class="arrow v-next" data-viewer-next aria-label="Next photo">
+            <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M8.6 5.4 10 4l8 8-8 8-1.4-1.4 6.6-6.6z" fill="currentColor" /></svg>
+          </button>
+        </>
+      )}
+      <div class="v-audio" data-viewer-audio hidden>
+        <button type="button" class="v-toggle" data-viewer-toggle aria-label="Pause the audio guide">
+          <svg class="i-play" viewBox="0 0 24 24" aria-hidden="true"><path d="M8 5.5v13l10.5-6.5z" fill="currentColor" /></svg>
+          <svg class="i-pause" viewBox="0 0 24 24" aria-hidden="true"><path d="M7 5h3.5v14H7zM13.5 5H17v14h-3.5z" fill="currentColor" /></svg>
+        </button>
+        <p class="v-audio-text"><strong data-viewer-status>Audio keeps playing</strong><span>Photos wait while you look</span></p>
+      </div>
+    </dialog>
+  </section>
+)}
+
+<script>
+  // One handler set for the whole site; carousels are found again on each page.
+  const audio = () => document.querySelector<HTMLAudioElement>("[data-audio]");
+  const playerShown = () => {
+    const p = document.querySelector<HTMLElement>("[data-player]");
+    return !!p && !p.hidden;
+  };
+  const at = (track: HTMLElement) => Math.round(track.scrollLeft / Math.max(1, track.clientWidth));
+  const goTo = (track: HTMLElement, i: number, smooth = true) => {
+    const count = track.children.length;
+    track.scrollTo({ left: Math.max(0, Math.min(count - 1, i)) * track.clientWidth, behavior: smooth ? "smooth" : "instant" });
+  };
+
+  function syncViewerAudio(v: HTMLElement) {
+    const box = v.querySelector<HTMLElement>("[data-viewer-audio]");
+    const a = audio();
+    if (!box || !a) return;
+    box.hidden = !playerShown();
+    const playing = !a.paused;
+    box.dataset.state = playing ? "pause" : "play";
+    v.querySelector("[data-viewer-toggle]")!.setAttribute("aria-label", playing ? "Pause the audio guide" : "Play the audio guide");
+    v.querySelector("[data-viewer-status]")!.textContent = playing ? "Audio keeps playing" : "Audio paused";
+  }
+
+  document.addEventListener("astro:page-load", () => {
+    for (const c of document.querySelectorAll<HTMLElement>("[data-carousel]")) {
+      const track = c.querySelector<HTMLElement>("[data-track]")!;
+      const dots = [...c.querySelectorAll<HTMLElement>(".dot")];
+      const captions = [...c.querySelectorAll<HTMLElement>("[data-caption]")];
+      const prev = c.querySelector<HTMLButtonElement>("[data-prev]");
+      const next = c.querySelector<HTMLButtonElement>("[data-next]");
+      const viewer = c.querySelector<HTMLDialogElement>("[data-viewer]")!;
+      const vTrack = viewer.querySelector<HTMLElement>("[data-viewer-track]")!;
+      const vCount = viewer.querySelector<HTMLElement>("[data-viewer-count]")!;
+      const vPrev = viewer.querySelector<HTMLButtonElement>("[data-viewer-prev]");
+      const vNext = viewer.querySelector<HTMLButtonElement>("[data-viewer-next]");
+      const count = captions.length;
+      c.querySelector<HTMLElement>(".full")!.hidden = false;
+
+      let shown = 0;
+      const sync = () => {
+        const i = at(track);
+        if (prev && next) { prev.disabled = i <= 0; next.disabled = i >= count - 1; }
+        if (i === shown) return;
+        shown = i;
+        dots.forEach((d, j) => d.classList.toggle("on", j === i));
+        captions.forEach((p, j) => (p.hidden = j !== i));
+      };
+      prev?.addEventListener("click", () => goTo(track, at(track) - 1));
+      next?.addEventListener("click", () => goTo(track, at(track) + 1));
+      track.addEventListener("scroll", sync, { passive: true });
+      track.addEventListener("keydown", (e) => {
+        if (e.key === "ArrowRight") { goTo(track, at(track) + 1); e.preventDefault(); }
+        if (e.key === "ArrowLeft") { goTo(track, at(track) - 1); e.preventDefault(); }
+      });
+      sync();
+
+      // Full screen.
+      const vSync = () => {
+        const i = at(vTrack);
+        vCount.textContent = `${i + 1} of ${count}`;
+        if (vPrev && vNext) { vPrev.disabled = i <= 0; vNext.disabled = i >= count - 1; }
+      };
+      let opener: HTMLElement | null = null;
+      for (const o of c.querySelectorAll<HTMLElement>("[data-open-viewer]")) {
+        o.addEventListener("click", () => {
+          opener = o.tagName === "BUTTON" ? o : track;
+          const i = at(track);
+          viewer.showModal();
+          goTo(vTrack, i, false);
+          vSync();
+          syncViewerAudio(viewer);
+          viewer.querySelector<HTMLElement>("[data-viewer-close]")!.focus();
+        });
+      }
+      vTrack.addEventListener("scroll", vSync, { passive: true });
+      vTrack.addEventListener("keydown", (e) => {
+        if (e.key === "ArrowRight") { goTo(vTrack, at(vTrack) + 1); e.preventDefault(); }
+        if (e.key === "ArrowLeft") { goTo(vTrack, at(vTrack) - 1); e.preventDefault(); }
+      });
+      vPrev?.addEventListener("click", () => goTo(vTrack, at(vTrack) - 1));
+      vNext?.addEventListener("click", () => goTo(vTrack, at(vTrack) + 1));
+      viewer.querySelector("[data-viewer-close]")!.addEventListener("click", () => viewer.close());
+      // On a computer, a click beside the photo closes it too.
+      viewer.addEventListener("click", (e) => {
+        const t = e.target as Element;
+        if (matchMedia("(hover: hover)").matches && (t === viewer || t.matches("[data-viewer-slide], .v-frame"))) viewer.close();
+      });
+      viewer.querySelector("[data-viewer-toggle]")!.addEventListener("click", () => {
+        document.querySelector<HTMLButtonElement>("[data-player] [data-toggle]")?.click();
+      });
+      viewer.addEventListener("close", () => {
+        goTo(track, at(vTrack), false);
+        sync();
+        opener?.focus();
+      });
+    }
+  });
+  // Keep the viewer's audio bar in step with the site-wide player.
+  for (const ev of ["play", "pause", "ended"]) {
+    document.addEventListener(ev, () => {
+      for (const v of document.querySelectorAll<HTMLElement>("[data-viewer][open]")) syncViewerAudio(v);
+    }, true);
+  }
+</script>
+
+<style>
+  .carousel { margin: 0 calc(-1 * var(--space-4)); }
+  .stage { position: relative; background: var(--color-photo-backdrop); }
+  .track {
+    display: flex; margin: 0; padding: 0; list-style: none;
+    overflow-x: auto; scroll-snap-type: x mandatory; scrollbar-width: none; overscroll-behavior-x: contain;
+  }
+  .track::-webkit-scrollbar { display: none; }
+  .track li { flex: 0 0 100%; scroll-snap-align: center; aspect-ratio: var(--photo-ratio); position: relative; }
+  .track :global(img) { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: contain; cursor: zoom-in; }
+
+  .on-photo, .arrow {
+    position: absolute; width: var(--tap-target); height: var(--tap-target); display: grid; place-items: center;
+    border: 0; border-radius: 50%; cursor: pointer; background: rgba(38, 43, 49, 0.8); color: var(--color-on-viewer);
+  }
+  .on-photo { top: var(--space-2); right: var(--space-2); }
+  .on-photo svg, .arrow svg { width: 22px; height: 22px; }
+  .arrow { top: 50%; transform: translateY(-50%); }
+  .arrow:disabled { opacity: 0; pointer-events: none; }
+  .prev { left: var(--space-2); }
+  .next { right: var(--space-2); }
+  /* A small dark pill behind the dots keeps them visible on light photos. */
+  .dots {
+    position: absolute; left: 50%; bottom: var(--space-2); transform: translateX(-50%);
+    display: flex; gap: 6px; padding: 6px 9px; border-radius: var(--radius-pill);
+    background: rgba(21, 24, 28, 0.55); pointer-events: none;
+  }
+  .dot { width: 7px; height: 7px; border-radius: 50%; background: rgba(255, 255, 255, 0.55); }
+  .dot.on { background: var(--white); }
+  .captions { padding: 10px var(--space-4) 0; }
+  .caption { margin: 0; font-size: var(--text-sm); line-height: 1.45; }
+  .credit { color: var(--color-text-muted); font-style: italic; }
+  /* Phones swipe; arrows only on wider screens with a mouse. */
+  @media (max-width: 47.99rem), (hover: none) { .arrow { display: none; } }
+  @media (min-width: 64rem) { .carousel { margin: 0; } .stage { border-radius: var(--radius-md); overflow: hidden; } .captions { padding-inline: 0; } }
+
+  /* Full screen */
+  .viewer {
+    width: 100vw; height: 100dvh; max-width: none; max-height: none; margin: 0; padding: 0; border: 0;
+    background: var(--color-viewer); color: var(--color-on-viewer);
+    display: none; flex-direction: column;
+  }
+  .viewer[open] { display: flex; }
+  .viewer::backdrop { background: var(--color-viewer); }
+  .v-head { display: flex; align-items: center; justify-content: space-between; padding: var(--space-2); }
+  .v-close { width: var(--tap-target); height: var(--tap-target); display: grid; place-items: center; border: 0; border-radius: 50%; background: none; color: inherit; cursor: pointer; }
+  .v-close svg { width: 22px; height: 22px; }
+  .v-count { margin: 0; font-size: var(--text-sm); font-variant-numeric: tabular-nums; }
+  .v-spacer { width: var(--tap-target); }
+  .v-track {
+    flex: 1; min-height: 0; display: flex; margin: 0; padding: 0; list-style: none;
+    overflow-x: auto; scroll-snap-type: x mandatory; scrollbar-width: none; touch-action: pan-x pinch-zoom;
+  }
+  .v-track::-webkit-scrollbar { display: none; }
+  .v-track li { flex: 0 0 100%; scroll-snap-align: center; display: flex; flex-direction: column; justify-content: center; gap: var(--space-4); }
+  .v-frame { position: relative; width: 100%; max-height: 70dvh; aspect-ratio: var(--photo-ratio); }
+  .v-frame :global(img) { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: contain; }
+  .v-caption, .v-hint { margin: 0 auto; padding: 0 20px; width: 100%; max-width: var(--measure-prose); box-sizing: border-box; }
+  .v-caption { font-size: 15px; line-height: 1.5; }
+  .v-credit, .v-hint { color: var(--color-on-viewer-muted); }
+  .v-credit { font-style: italic; }
+  .v-hint { font-size: 13px; }
+  @media (hover: hover) and (pointer: fine) { .v-hint { display: none; } }
+  .v-prev { left: var(--space-3); }
+  .v-next { right: var(--space-3); }
+  .v-audio { display: flex; align-items: center; gap: var(--space-3); margin: 0 var(--space-3) var(--space-3); padding: var(--space-3) 14px; border-radius: 14px; background: var(--color-viewer-raised); }
+  .v-audio[hidden] { display: none; }
+  .v-toggle { flex: none; width: 48px; height: 48px; display: grid; place-items: center; border: 0; border-radius: 50%; background: var(--white); color: var(--color-text); cursor: pointer; }
+  .v-toggle svg { width: 20px; height: 20px; }
+  .v-toggle .i-play, [data-state="play"] .v-toggle .i-pause { display: none; }
+  [data-state="play"] .v-toggle .i-play { display: block; }
+  .v-audio-text { margin: 0; display: grid; font-size: 13px; color: var(--color-on-viewer-muted); }
+  .v-audio-text strong { font-size: var(--text-sm); color: var(--color-on-viewer); }
+</style>

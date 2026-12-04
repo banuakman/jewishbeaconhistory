@@ -62,23 +62,87 @@ color so the site and the postcard belong together.
 
 ## Screens
 
+The approved design canvas is the visual reference for every screen below.
+Where this section and the canvas disagree, the canvas wins and this section
+is corrected.
+
+### Mobile: top bar and menu
+
+- **Slate top bar**, 52px tall, white text.
+  - On a stop or business page: back link on the left ("Map" on a stop,
+    "Stop N" on a business), a small uppercase "STOP N OF 10" in the middle,
+    and a menu button on the right (icon only, with an accessible name).
+  - On home and other pages: the site name (links to home) and the menu button.
+- **The menu** opens full screen, with the slate bar at the top showing the
+  site name and a close button. Items, top to bottom:
+  1. **Map:** plain link to home.
+  2. **Tour stops:** an expandable section. The whole row is one button with
+     `aria-expanded` that toggles it; there is no separate link on the label.
+     A down caret when closed, an up caret when open. Inside: the ten stops,
+     each with its number badge.
+  3. **All businesses:** plain link, no submenu.
+  4. **Photo archive:** plain link.
+  5. **Beacon Hebrew Alliance** and **Beacon Historical Society:** plain links.
+  6. **Credits:** plain link.
+  7. **"Save the tour to this phone"** with the line "Use it offline on your
+     walk" and a Save button, pinned to the bottom of the screen on the band
+     color.
+- **Current page:**
+  - On a stop page, Tour stops starts open and that stop is highlighted.
+  - On a business page, Tour stops starts closed and All businesses is
+    highlighted.
+  - On any other page, Tour stops starts closed and that page's own row is
+    highlighted.
+  - The highlight is a band-colored row with bold text and
+    `aria-current="page"`. A current stop also gets the terracotta badge.
+    Color is never the only signal.
+- Plain links have no arrow icon. Top-level rows are at least 52px tall; stop
+  rows at least 44px.
+- Focus stays inside the menu while it is open, and Escape closes it.
+- With Tour stops closed, the whole menu fits without scrolling on a
+  375 × 550 viewport.
+
 ### Mobile: stop page, top to bottom
 
-1. **Slate top bar:** back to Map, "Stop N of 10", and a menu button. The menu
-   lists all stops, the businesses and Credits.
-2. **Photo**, full width. Dots show the position in the set. A button opens it
-   full screen.
-3. The photo's **caption and credit**.
-4. **Stop title.**
-5. **Listen / Read tabs**, equal weight. The choice is remembered for the next
-   stop.
-   - Listen: a card with a large play button, a progress bar and the times.
-     Nothing else in the card.
+1. **Slate top bar** (above).
+2. **Photo**, full width, in the photo frame (see "Photo frame" below).
+   - On the photo: a full-screen button (top right, round, dark) and dots
+     showing the position in the set (bottom center, white).
+   - While the audio plays, a "Photos follow the audio" button sits bottom
+     left on the photo (see below).
+   - Swipe to move between photos.
+3. The photo's **caption**, then its **credit** in muted italic, in one small
+   line under the photo. No "Photo:" prefix.
+4. **Stop title** (Lora, 26px).
+5. **Listen / Read tabs**, equal weight, on a band-colored track. The choice is
+   remembered for the next stop.
+   - Listen: a cream card with a 64px terracotta play button, then "Audio
+     guide", a thin progress bar and the times. Nothing else in the card.
    - Read: the stop text.
-6. **"Businesses at this stop":** a list with thumbnail, name and
-   "Established &lt;year&gt;".
-7. **Slate bar at the bottom:** "Next, about a N minute walk" and the next stop.
-   The minutes are computed from the stops' coordinates.
+6. **"Businesses at this stop":** rows with a 44px rounded thumbnail, the name,
+   "Established &lt;year&gt;" and a terracotta chevron, divided by hairlines.
+7. **Slate next-stop bar:** a small uppercase line "Next, about a N minute
+   walk" in light slate, the next stop's name in Inter 600, and a round white
+   arrow button. The minutes are computed from the stops' coordinates.
+   On the last stop it leads back to the map.
+8. Nothing below the bar: stop and business pages have no site footer.
+
+### Mobile: business page
+
+The stop-page layout, with three differences:
+
+- With no audio, the text shows directly, with no Listen / Read tabs.
+- Below the text, "Other businesses at stop N" lists the others at that stop.
+- The bottom bar says "Back to stop N".
+
+### Photo frame (phone, full screen and desktop)
+
+- Never crop a photo.
+- The frame uses the photos' own prepared shape, 2500 × 1370. Photos of that
+  shape fill it edge to edge with nothing cut off.
+- A photo of any other shape is fitted whole inside the frame, centered on a
+  neutral background (the dark ink color, as behind the photo on the canvas).
+- The same rule applies in full screen and on desktop.
 
 ### Mobile: photos and narration
 
@@ -86,50 +150,136 @@ color so the site and the postcard belong together.
   they advance at even intervals across the clip. This is provisional and will
   be judged on the phone test; the fallback is no auto-advance, manual swipe
   only.
-- A small control on the photo, "Photos follow the audio", pauses that.
+- The "Photos follow the audio" button on the photo pauses that.
 - Any touch on the photos (a swipe, or opening full screen) stops the
   auto-advance. The audio keeps playing.
-- **Full screen:** dark background, pinch to zoom, swipe, caption and credit, a
-  small audio control, and a "Follow audio" button to rejoin.
+- **Full screen:** near-black background; a close button and "N of M" at the
+  top; the photo (whole, never cropped) with pinch to zoom and swipe; caption and
+  credit; the hint "Pinch to zoom. Swipe for the next photo."; and at the
+  bottom a dark bar with a pause button, "Audio keeps playing / Photos wait
+  while you look", and a terracotta "Follow audio" button that rejoins.
 
-### Mobile: map page
+### Home (the map page)
 
-- Map with numbered pins and a dotted route line between the stops.
-- The visitor's location on the map, plus a "My location" button. Ask for
-  location permission only when it is pressed.
-- A "Save the tour to this phone" card with the line "Use it offline on your
-  walk" (one line, no wrapping) and a Save button.
-- The ten stops as a list, then links to All businesses and Credits.
-- No short walk / long walk choice.
+Home is the map page, on phone and desktop. The site name in the top bar and
+"Map" in the menu both go to home.
+
+One-line intro, on both, also used as the home page's meta description:
+"A self-guided walk along Main Street, past the businesses of the Jewish
+families who helped build Beacon, New York."
+
+**Phone, top to bottom:**
+
+1. Slate bar with the site name and the menu button.
+2. The one-line intro.
+3. The map: numbered pins, a dotted slate route line, pins for the two partner
+   organizations, and a "My location" button. Ask for location permission only
+   when it is pressed.
+   - With location off, every pin is slate.
+   - Once the visitor turns on My location, their location shows and the
+     nearest stop's pin turns terracotta.
+4. The "Save the tour to this phone" card with "Use it offline on your walk"
+   (one line, no wrapping) and a Save button.
+5. The ten stops: number badge, name, a line under it ("N min from stop N−1"),
+   and a small thumbnail. "Nearest to you" (and a terracotta badge) appears
+   only on the nearest stop, and only after the visitor turns on My location.
+6. Links to All businesses and Credits.
+7. "About the walk": the first paragraph of the home introduction and a "Read
+   more about the walk" link. It expands in place to show the rest and becomes
+   "Show less"; no page change. All paragraphs are in the page HTML whether
+   expanded or not.
+8. "Start at stop 1", a full-width terracotta button on a band-colored strip,
+   pinned to the bottom of the screen (not in the page flow). The page has
+   bottom padding so the strip never covers the last content.
+
+No short walk / long walk choice.
+
+**Desktop:** the split screen with no stop selected, so all pins are slate.
+Right panel: a small "Beacon, New York" line, the title, the one-line intro,
+"Start at stop 1" (primary) and "Browse the businesses" (secondary), "About the
+walk" with the full home introduction, then the ten stops as a list. Stop 1
+follows when the visitor starts.
 
 ### Desktop
 
-- **Slate top bar:** site name, then Tour map, Businesses, Photo archive,
-  Credits.
-- **Tour map:** a split screen. The map stays on the left and acts as the menu;
-  clicking a number jumps to that stop. The story scrolls on the right: stop
-  number, title, photo with previous / next arrows, caption, a compact audio
-  player, the text, business cards, and a link to the next stop.
+- **Slate top bar:** site name (links to home), then Tour map, Businesses,
+  Photo archive, Credits. The current section is a white pill.
+- **A stop:** the split screen. The map stays on the left and acts as the menu;
+  clicking a number jumps to that stop ("Click a number to jump to that stop").
+  The story scrolls on the right: "Stop N of 10", title, photo with previous /
+  next arrows and "N of M" beside the caption and credit, a compact "Listen to
+  this stop" player, the text, the businesses at the stop, and "Keep
+  scrolling, or jump to Stop N+1".
   - The map shows the stops and the two partner organizations only, no pins for
     businesses.
   - The split screen never replaces real pages: every stop and business keeps
     its own URL with its full content.
-- **Businesses:** all of them on one page, sortable by stop, by year
-  established, and A to Z.
-  - The year is parsed into frontmatter from the "Date established" line in
-    each business's text.
+- **All businesses:** "Businesses on the walk", a count line, and a "Sort by"
+  control (Stop, Year established, A to Z). One row per business: name, year,
+  and its stop's badge and name.
+  - The year is parsed from the "Date established" line in each business's
+    text and shown as written there (for example "1848 to 1930s").
   - A decade ("1930s") sorts as its first year. A business with several dates
     sorts by the earliest.
-  - A value that doesn't parse cleanly (for example "1934s") is flagged at build
-    time, not silently corrected.
+  - A value that doesn't parse cleanly is shown as written and flagged at
+    build time, not silently corrected. The Beacon Theatre's "1934s" shows as
+    "1934s", warns at build time, and sorts as 1934.
+- **A business:** opens in the same right-hand panel as a stop, in place of
+  the stop's story: "Stop N of 10" and a "Back to stop N" link at the top, then
+  the photo, title, audio (if it has any), text, and "Other businesses at stop
+  N". The map stays as it is, with the business's stop pin in terracotta (the
+  current stop) and no pins for businesses. The business keeps its own URL.
+- **Photos:** clicking a photo opens it large on a dark overlay, whole and
+  never cropped, with its caption and credit, previous / next arrows and
+  "N of M". It closes with Escape, a close button, or a click outside the
+  photo, and focus returns to the photo that opened it.
 - **Photo archive:** every photo in a grid, opening large with caption and
   credit. Filter by stop and by business. A year filter only if years can be
   read reliably from the existing captions.
 
+### Partner pages (Beacon Hebrew Alliance, Beacon Historical Society)
+
+- **Phone:** the stop-page layout. Top bar with "Map" back link and the
+  partner's short name in the middle. Photo frame, caption and credit, title,
+  then the text directly (Listen / Read only if a partner has audio). The
+  bottom bar goes back to the stop the partner is listed at ("Back to stop
+  N"), or to the map if it isn't listed at a stop. In the menu, the partner's
+  row is highlighted while its page is open.
+- **Desktop:** the split screen. The partner's page fills the right-hand panel;
+  on the map its pin (BHA or BHS) is terracotta and every stop pin is slate.
+- Both keep their own URL with the full text in the page.
+
+### Docked audio player (proposed, not yet built)
+
+The phase 1 mini-player, docked to the bottom of the screen.
+
+- **When it shows:** while a track is playing, and also while it is paused
+  partway through, so the visitor can resume after moving to another page. It
+  goes away when the track ends or the visitor closes it (a close button on
+  the player).
+- **When it hides:** while that track's own audio card is on screen (the card
+  already has the controls); while the menu or the full-screen photo is open
+  (full screen has its own audio bar).
+- **What it holds:** play / pause, the stop's title, a thin progress bar, and
+  close. It is slate, 64px tall, full width.
+- **Stacking:**
+  - On stop and business pages the next-stop bar is in the page flow, at the
+    end of the page. The docked player sits over the bottom of the screen, and
+    the page gets bottom padding the height of the player, so at the end of
+    the page the player sits just below the next-stop bar and never covers it.
+  - On phone home, the player sits directly above the pinned "Start at stop 1"
+    strip; the page's bottom padding is the height of both.
+  - Desktop: the player docks to the bottom of the right-hand panel only, not
+    over the map, and hides while the compact player in the story is on
+    screen.
+- **Difference from your starting point:** you suggested showing it only while
+  audio plays. I'd keep it while paused partway, because otherwise a visitor
+  who pauses on another page loses the only way to resume.
+
 ### Credits
 
-Easy to reach everywhere: in the desktop top bar, in the mobile menu, and at the
-end of the mobile stop list.
+Easy to reach everywhere: in the desktop top bar, in the mobile menu, and
+after the stop list on home.
 
 ### SEO and agent visibility
 
@@ -140,8 +290,12 @@ end of the mobile stop list.
   marked as the audio's transcript.
 - `sitemap.xml`, a canonical URL and a share image for every page.
 - Alt text for every photo, written from what the photo shows plus its caption.
-- An `llms.txt` with a short summary and links to each stop.
-- A last-updated date and a "how to cite" line on every page.
+- `llms.txt` at the site root: a short summary of the walk and a link to each
+  stop (and to the businesses and partner pages).
+- A last-updated date on every page, taken from when its content file last
+  changed, shown in the page and in its structured data.
+- A "How to cite" line on every page: the page title, "Jewish Beacon History
+  Walk", the page's URL, and the last-updated date.
 
 ## Components (`src/components/`)
 
