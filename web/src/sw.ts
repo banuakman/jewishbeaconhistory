@@ -103,17 +103,25 @@ registerRoute(
   }),
 );
 
-// Map tiles: show what was seen before, refresh in the background.
+// Map tiles: show what was seen before, refresh in the background. Only
+// tiles that loaded are kept (status 200); an error tile is never saved.
+const TILE_CACHE = "map-tiles-v2";
 registerRoute(
   ({ url }) => url.hostname === "tiles.stadiamaps.com",
   new StaleWhileRevalidate({
-    cacheName: "map-tiles",
+    cacheName: TILE_CACHE,
     plugins: [
-      new CacheableResponsePlugin({ statuses: [0, 200] }),
+      new CacheableResponsePlugin({ statuses: [200] }),
       new ExpirationPlugin({ maxEntries: 400, maxAgeSeconds: 60 * 60 * 24 * 30 }),
     ],
   }),
 );
+
+// The old tile cache could hold error tiles (it saved responses it couldn't
+// inspect): drop it.
+self.addEventListener("activate", (event) => {
+  event.waitUntil(caches.delete("map-tiles"));
+});
 
 // A page that was never saved, while offline: show the friendly 404.
 setCatchHandler(async ({ request }) => {

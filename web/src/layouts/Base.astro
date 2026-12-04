@@ -34,6 +34,9 @@ const pages: Record<string, MenuPage> = {
 const menuPage = pages[Astro.url.pathname];
 const fullTitle = title === siteName ? siteName : `${title} · ${siteName}`;
 const canonical = new URL(Astro.url.pathname, Astro.site);
+// The "How this walk works" note on a first visit: off for now (Banu,
+// 2026-12-04), to be decided after the Main Street test.
+const firstVisitNote = false;
 ---
 <!doctype html>
 <html lang="en">
@@ -67,12 +70,12 @@ const canonical = new URL(Astro.url.pathname, Astro.site);
     {footer && <footer class="site-footer">
       <div class="wrap">
         Produced by the Beacon Hebrew Alliance and the Beacon Historical Society.{" "}
-        <a href="/credits/">Credits</a> · <a href="/#offline">Save the tour for offline</a> ·{" "}
-        <a href="#" data-how-it-works>How this works</a>
+        <a href="/credits/">Credits</a> · <a href="/#offline">Save the tour for offline</a>
+        {firstVisitNote && <> · <a href="#" data-how-it-works>How this works</a></>}
       </div>
     </footer>}
     <div transition:persist="update-prompt"><UpdatePrompt /></div>
     <div transition:persist="audio-player"><MiniPlayer /></div>
-    <div transition:persist="first-visit"><FirstVisit /></div>
+    {firstVisitNote && <div transition:persist="first-visit"><FirstVisit /></div>}
   </body>
 </html>

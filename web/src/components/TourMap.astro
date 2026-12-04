@@ -77,6 +77,9 @@ const partners = (await getCollection("partners")).map((p) => ({
 
     L.tileLayer("https://tiles.stadiamaps.com/tiles/alidade_smooth/{z}/{x}/{y}{r}.png", {
       maxZoom: 20,
+      // Request tiles with CORS so the service worker can see whether a tile
+      // loaded, and never keeps an error tile.
+      crossOrigin: true,
       attribution:
         '&copy; <a href="https://stadiamaps.com/">Stadia Maps</a> &copy; <a href="https://openmaptiles.org/">OpenMapTiles</a> &copy; <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a>',
     }).addTo(map);

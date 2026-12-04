@@ -124,7 +124,7 @@ is corrected.
 7. **Slate next-stop bar:** a small uppercase line "Next, about a N minute
    walk" in light slate, the next stop's name in Inter 600, and a round white
    arrow button. The minutes are computed from the stops' coordinates.
-   On the last stop it leads back to the map.
+   On the last stop it reads "Back to the tour map" and leads home.
 8. Nothing below the bar: stop and business pages have no site footer.
 
 ### Mobile: business page
@@ -218,8 +218,10 @@ follows when the visitor starts.
   clicking a number jumps to that stop ("Click a number to jump to that stop").
   The story scrolls on the right: "Stop N of 10", title, photo with previous /
   next arrows and "N of M" beside the caption and credit, a compact "Listen to
-  this stop" player, the text, the businesses at the stop, and "Keep
-  scrolling, or jump to Stop N+1".
+  this stop" player, the text, the businesses at the stop, and the next-stop
+  bar: the small label "Next stop" above "Stop N+1: title". Each stop is its
+  own page, so nothing loads as you scroll. On stop 10 the bar reads "Back to
+  the tour map" and goes to home.
   - The map shows the stops and the two partner organizations only, no pins for
     businesses.
   - The map view fits the route and the two partner pins with modest padding,
@@ -341,7 +343,7 @@ after the stop list on home.
 | `MiniPlayer` | The one audio player for the whole site, docked at the bottom. It survives page changes. |
 | `AudioGuide` | The play control on a page; plays through `MiniPlayer`. |
 | `OfflineDownload` | The save-the-tour card. |
-| `Gallery`, `TourMap`, `Header` | Page-level pieces, built from the above. |
+| `Gallery`, `TourMap`, `TopBar` | Page-level pieces, built from the above. |
 
 Plain CSS classes behind them (`.button`, `.stop-badge`, `.card`, `.notice`,
 `.progress`, `.link-list`) live in `src/styles/global.css`.
