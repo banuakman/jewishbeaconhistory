@@ -244,8 +244,12 @@ follows when the visitor starts.
   "N of M". It closes with Escape, a close button, or a click outside the
   photo, and focus returns to the photo that opened it.
 - **Photo archive:** every photo in a grid, opening large with caption and
-  credit. Filter by stop and by business. A year filter only if years can be
-  read reliably from the existing captions.
+  credit. Filter by stop and by business; the business list follows the
+  chosen stop. In the grid each caption and credit is cut at three lines,
+  followed by a link to the page the photo is on; the large view shows them
+  whole. There is no year filter: the captions give dates in too many forms
+  ("c. 1890s", "1917-1921", "March 6, 2022", none at all) to read reliably.
+  Same layout on a phone, two photos to a row.
 
 ### Partner pages (Beacon Hebrew Alliance, Beacon Historical Society)
 

@@ -1,0 +1,214 @@
+---
+// Photo archive: every photo on the walk in one grid, each opening large with
+// its caption and credit. Filter by stop and by business. There is no year
+// filter: the captions don't give years in a form that can be read reliably.
+// See "Desktop" > "Photo archive" in web/DESIGN.md.
+import { getCollection } from "astro:content";
+import { Image, getImage } from "astro:assets";
+import Base from "../layouts/Base.astro";
+
+const stops = (await getCollection("stops")).sort((a, b) => a.data.number - b.data.number);
+const businesses = (await getCollection("businesses")).sort((a, b) => a.data.stop - b.data.stop || a.data.order - b.data.order);
+const partners = await getCollection("partners");
+
+type Item = { photo: (typeof stops)[number]["data"]["photos"][number]; stop?: number; place: string; placeName: string; href: string };
+const items: Item[] = [];
+for (const s of stops) {
+  for (const photo of s.data.photos) items.push({ photo, stop: s.data.number, place: `stop-${s.data.number}`, placeName: `Stop ${s.data.number}: ${s.data.title}`, href: `/stops/${s.data.number}/` });
+  for (const b of businesses.filter((b) => b.data.stop === s.data.number))
+    for (const photo of b.data.photos) items.push({ photo, stop: s.data.number, place: b.id, placeName: b.data.title, href: `/stops/${b.id}/` });
+  for (const p of partners.filter((p) => s.data.partners.includes(p.id)))
+    for (const photo of p.data.photos) items.push({ photo, stop: s.data.number, place: p.id, placeName: p.data.title, href: `/${p.id}/` });
+}
+for (const p of partners.filter((p) => !stops.some((s) => s.data.partners.includes(p.id))))
+  for (const photo of p.data.photos) items.push({ photo, place: p.id, placeName: p.data.title, href: `/${p.id}/` });
+
+// Full screen loads the largest size of each photo.
+const full = await Promise.all(items.map((it) => getImage({ src: it.photo.src, width: it.photo.src.width, format: "webp" })));
+
+// The places that have photos, for the business filter, grouped by stop.
+const places = [...new Map(items.map((it) => [it.place, it])).values()];
+---
+<Base title="Photo archive" description="Every photo on the Jewish Beacon History Walk, with its caption and credit, by stop and by business.">
+  <div class="wrap page">
+    <h1>Photo archive</h1>
+    <p class="count" aria-live="polite" data-count>{items.length} photos</p>
+
+    <form class="filters" hidden data-filters>
+      <label>
+        <span>Stop</span>
+        <select data-filter-stop>
+          <option value="">All stops</option>
+          {stops.map((s) => <option value={s.data.number}>Stop {s.data.number}: {s.data.title}</option>)}
+        </select>
+      </label>
+      <label>
+        <span>Business</span>
+        <select data-filter-place>
+          <option value="">All businesses and places</option>
+          {places.map((p) => <option value={p.place} data-stop={p.stop ?? ""}>{p.placeName}</option>)}
+        </select>
+      </label>
+    </form>
+
+    <ul class="grid" data-grid>
+      {items.map((it, i) => (
+        <li data-stop={it.stop ?? ""} data-place={it.place}>
+          <figure>
+            <button type="button" class="open" data-open={i} data-full={full[i].src} aria-label={`Open photo: ${it.photo.caption}`}>
+              <Image src={it.photo.src} alt={it.photo.alt ?? ""} widths={[240, 400]} sizes="(min-width: 64rem) 220px, 45vw" loading="lazy" />
+            </button>
+            <figcaption>
+              <span class="txt"><span class="cap">{it.photo.caption}</span>{it.photo.credit && <> <span class="credit">{it.photo.credit}</span></>}</span>
+              <a class="from" href={it.href}>{it.placeName}</a>
+            </figcaption>
+          </figure>
+        </li>
+      ))}
+    </ul>
+  </div>
+
+  <dialog class="viewer on-chrome" aria-label="Photo" data-archive-viewer>
+    <div class="v-head">
+      <button type="button" class="v-btn" data-close aria-label="Close photo">
+        <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 6l12 12M18 6 6 18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" /></svg>
+      </button>
+      <p class="v-count" data-v-count></p>
+      <span class="v-spacer"></span>
+    </div>
+    <div class="v-body" data-v-body>
+      <button type="button" class="v-btn v-arrow" data-v-prev aria-label="Previous photo">
+        <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M15 18l-6-6 6-6" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" /></svg>
+      </button>
+      <img alt="" data-v-img />
+      <button type="button" class="v-btn v-arrow" data-v-next aria-label="Next photo">
+        <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M9 6l6 6-6 6" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" /></svg>
+      </button>
+    </div>
+    <p class="v-caption" data-v-caption></p>
+  </dialog>
+</Base>
+
+<script>
+  document.addEventListener("astro:page-load", () => {
+    const grid = document.querySelector<HTMLElement>("[data-grid]");
+    const viewer = document.querySelector<HTMLDialogElement>("[data-archive-viewer]");
+    if (!grid || !viewer) return;
+    const form = document.querySelector<HTMLFormElement>("[data-filters]")!;
+    const stopSel = form.querySelector<HTMLSelectElement>("[data-filter-stop]")!;
+    const placeSel = form.querySelector<HTMLSelectElement>("[data-filter-place]")!;
+    const count = document.querySelector<HTMLElement>("[data-count]")!;
+    const items = [...grid.children] as HTMLElement[];
+    form.hidden = false;
+
+    const visible = () => items.filter((li) => !li.hidden);
+    function filter() {
+      const stop = stopSel.value;
+      // The business list follows the chosen stop.
+      for (const o of placeSel.options) if (o.value) o.hidden = o.disabled = !!stop && o.dataset.stop !== stop;
+      if (placeSel.selectedOptions[0]?.hidden) placeSel.value = "";
+      const place = placeSel.value;
+      for (const li of items) li.hidden = (!!stop && li.dataset.stop !== stop) || (!!place && li.dataset.place !== place);
+      const n = visible().length;
+      count.textContent = `${n} ${n === 1 ? "photo" : "photos"}`;
+    }
+    stopSel.addEventListener("change", filter);
+    placeSel.addEventListener("change", filter);
+    form.addEventListener("submit", (e) => e.preventDefault());
+
+    // The large view: the photos currently shown, in order.
+    const img = viewer.querySelector<HTMLImageElement>("[data-v-img]")!;
+    const cap = viewer.querySelector<HTMLElement>("[data-v-caption]")!;
+    const cnt = viewer.querySelector<HTMLElement>("[data-v-count]")!;
+    let list: HTMLElement[] = [];
+    let at = 0;
+    let opener: HTMLElement | null = null;
+    function show(i: number) {
+      at = (i + list.length) % list.length;
+      const li = list[at];
+      const btn = li.querySelector<HTMLButtonElement>("[data-open]")!;
+      const thumb = btn.querySelector("img")!;
+      img.src = btn.dataset.full!;
+      img.alt = thumb.alt;
+      const fc = li.querySelector("figcaption")!;
+      cap.innerHTML = "";
+      cap.append(fc.querySelector(".cap")!.cloneNode(true));
+      const credit = fc.querySelector(".credit");
+      if (credit) cap.append(" ", credit.cloneNode(true));
+      cnt.textContent = `${at + 1} of ${list.length}`;
+      for (const b of viewer.querySelectorAll<HTMLButtonElement>(".v-arrow")) b.hidden = list.length < 2;
+    }
+    grid.addEventListener("click", (e) => {
+      const btn = (e.target as Element).closest<HTMLButtonElement>("[data-open]");
+      if (!btn) return;
+      opener = btn;
+      list = visible();
+      show(list.indexOf(btn.closest("li")!));
+      viewer.showModal();
+    });
+    viewer.querySelector("[data-close]")!.addEventListener("click", () => viewer.close());
+    viewer.querySelector("[data-v-prev]")!.addEventListener("click", () => show(at - 1));
+    viewer.querySelector("[data-v-next]")!.addEventListener("click", () => show(at + 1));
+    viewer.addEventListener("keydown", (e) => {
+      if (e.key === "ArrowLeft") show(at - 1);
+      if (e.key === "ArrowRight") show(at + 1);
+    });
+    // A click outside the photo and its controls closes it.
+    viewer.addEventListener("click", (e) => {
+      const t = e.target as Element;
+      if (t === viewer || t.matches("[data-v-body]")) return viewer.close();
+      // The image box is wider than the photo: a click in its empty sides closes too.
+      if (t === img && img.naturalWidth) {
+        const r = img.getBoundingClientRect();
+        const s = Math.min(r.width / img.naturalWidth, r.height / img.naturalHeight);
+        const w = img.naturalWidth * s, h = img.naturalHeight * s;
+        const x = e.clientX - r.left - (r.width - w) / 2, y = e.clientY - r.top - (r.height - h) / 2;
+        if (x < 0 || y < 0 || x > w || y > h) viewer.close();
+      }
+    });
+    viewer.addEventListener("close", () => { img.removeAttribute("src"); opener?.focus(); });
+  });
+</script>
+
+<style>
+  .page { padding-top: var(--space-6); padding-bottom: var(--space-7); }
+  h1 { margin: 0; font-size: 28px; line-height: 1.15; }
+  .count { margin: 8px 0 0; font-size: 15px; color: var(--color-text-muted); }
+  .filters { display: flex; flex-wrap: wrap; gap: 12px 16px; margin-top: 20px; }
+  .filters[hidden] { display: none; }
+  .filters label { display: grid; gap: 4px; flex: 1 1 220px; min-width: 0; font-size: 14px; font-weight: var(--weight-medium); }
+  .filters select { width: 100%; min-width: 0; min-height: var(--tap-target); padding: 0 10px; border: 1px solid var(--color-border); border-radius: 10px; background: var(--color-surface); color: var(--color-text); font: inherit; font-weight: 400; font-size: 15px; }
+  .grid { list-style: none; margin: 20px 0 0; padding: 0; display: grid; grid-template-columns: repeat(auto-fill, minmax(150px, 1fr)); gap: 14px; }
+  .grid li[hidden] { display: none; }
+  figure { margin: 0; }
+  .open { display: block; width: 100%; padding: 0; border: 0; border-radius: 10px; overflow: hidden; background: var(--color-photo-backdrop); aspect-ratio: var(--photo-ratio); cursor: zoom-in; }
+  .open :global(img) { display: block; width: 100%; height: 100%; object-fit: contain; }
+  figcaption { margin-top: 6px; font-size: 13px; line-height: 1.4; }
+  /* Caption and credit are cut at three lines here; the large view shows them whole. */
+  .txt { display: -webkit-box; -webkit-line-clamp: 3; -webkit-box-orient: vertical; overflow: hidden; }
+  .credit { color: var(--color-text-muted); font-style: italic; }
+  .from { display: block; margin-top: 2px; font-weight: var(--weight-medium); }
+  @media (min-width: 64rem) {
+    .page { max-width: 1240px; padding: 36px 28px 48px; }
+    h1 { font-size: 36px; }
+    .count { font-size: 17px; }
+    .filters label { flex: 0 1 320px; }
+    .grid { grid-template-columns: repeat(auto-fill, minmax(220px, 1fr)); gap: 20px; }
+  }
+
+  .viewer { width: 100vw; height: 100dvh; max-width: none; max-height: none; margin: 0; padding: 0; border: 0; background: var(--color-viewer); color: var(--color-on-viewer); }
+  .viewer[open] { display: flex; flex-direction: column; }
+  .viewer::backdrop { background: var(--color-viewer); }
+  .v-head { display: flex; align-items: center; justify-content: space-between; padding: var(--space-2); }
+  .v-count { margin: 0; font-size: 15px; }
+  .v-spacer { width: var(--tap-target); }
+  .v-btn { width: var(--tap-target); height: var(--tap-target); display: grid; place-items: center; border: 0; border-radius: 50%; background: none; color: inherit; cursor: pointer; }
+  .v-btn:hover { background: var(--color-viewer-raised); }
+  .v-btn svg { width: 24px; height: 24px; }
+  .v-btn[hidden] { display: none; }
+  .v-body { flex: 1; min-height: 0; display: flex; align-items: center; gap: var(--space-2); padding: 0 var(--space-2); }
+  .v-body img { flex: 1; min-width: 0; height: 100%; object-fit: contain; }
+  .v-arrow { flex: none; background: var(--color-viewer-raised); }
+  .v-caption { margin: 0 auto; padding: var(--space-3) 20px var(--space-5); max-width: var(--measure-prose); font-size: 15px; line-height: 1.45; }
+  .v-caption :global(.credit) { color: var(--color-on-viewer-muted); }
+</style>

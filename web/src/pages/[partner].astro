@@ -8,6 +8,7 @@ import TopBar from "../components/TopBar.astro";
 import PhotoCarousel from "../components/PhotoCarousel.astro";
 import ListenRead from "../components/ListenRead.astro";
 import BottomBar from "../components/BottomBar.astro";
+import SplitPage from "../components/SplitPage.astro";
 
 export async function getStaticPaths() {
   const stops = await getCollection("stops");
@@ -23,7 +24,7 @@ const page = entry.id as "beacon-hebrew-alliance" | "beacon-historical-society";
 ---
 <Base title={title} footer={false}>
   <TopBar slot="header" backHref="/" backLabel="Map" label={shortName} page={page} />
-  <div class="wrap stop">
+  <SplitPage current={shortName}>
     <PhotoCarousel photos={photos} label={title} />
     <h1>{title}</h1>
     <ListenRead file={audio} title={title} id="partner">
@@ -34,11 +35,6 @@ const page = entry.id as "beacon-hebrew-alliance" | "beacon-historical-society";
     ) : (
       <BottomBar href="/" label="Back to the map" />
     )}
-  </div>
+  </SplitPage>
 </Base>
 
-<style>
-  .stop { display: flex; flex-direction: column; min-height: calc(100dvh - 52px); }
-  .stop > :global(.bottom-bar) { margin-top: auto; }
-  .stop h1 { margin: var(--space-5) 0 0; font-size: 26px; line-height: 1.2; }
-</style>
