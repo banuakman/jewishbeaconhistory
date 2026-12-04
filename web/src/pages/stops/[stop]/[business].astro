@@ -39,7 +39,7 @@ const others = siblings.map((b) => ({
 ---
 <Base title={title} description={`${title}: part of stop ${n}, ${hub.data.title}, on the Jewish Beacon History Walk.`} footer={false}>
   <TopBar slot="header" backHref={hubHref} backLabel={`Stop ${n}`} label={`Stop ${n} of ${total}`} page="businesses" />
-  <SplitPage current={String(n)} photoFirst>
+  <SplitPage current={String(n)}>
     <p class="kicker desk-only">Stop {n} of {total} <a href={hubHref}>Back to stop {n}</a></p>
     <PhotoCarousel photos={photos} label={title} />
     <h1>{title}</h1>
