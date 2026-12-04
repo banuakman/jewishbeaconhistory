@@ -1,45 +1,58 @@
 /*
- * Design tokens: the single source for colours, type, spacing and shape.
+ * Design tokens: the single source for colors, type, spacing and shape.
  * Components and pages use the role tokens (--color-text, --space-4 …),
  * never raw hex values. See web/DESIGN.md for the rules.
  */
 :root {
   /* ---- Palette (raw values; use the role tokens below instead) ---- */
-  --tan-500: #816638;    /* brand tan: headings, links, primary buttons */
-  --tan-700: #5e4a28;    /* pressed / hover tan */
-  --orange-500: #e86c4f; /* brand orange: chevrons, accents (not for text) */
-  --orange-700: #c63b1a; /* orange for text, buttons and the current-stop pin */
-  --blue-500: #2f86d6;   /* route line, focus ring */
-  --blue-700: #2572b9;   /* stop pins and badges with white numbers */
-  --gray-900: #212529;
-  --gray-600: #5f6368;
-  --sand-200: #e4e0d8;
-  --sand-50: #f6f3ee;
+  --paper: #f4efe6;          /* page background */
+  --cream: #fffdf8;          /* cards and raised surfaces */
+  --band: #e6ded0;           /* bands, inactive tab track */
+  --hairline: #ddd3c2;       /* borders and dividers */
+  --ink: #2a2520;            /* text */
+  --ink-muted: #6b6257;      /* secondary text (not on --band) */
+  --slate-600: #445265;      /* postcard slate: top bar, pins, route, next-stop bar */
+  --slate-700: #364251;      /* pressed / hover slate */
+  --slate-100: #d1d5cc;      /* light labels on slate */
+  --terracotta-600: #b4472b; /* play, primary buttons, current stop, progress */
+  --terracotta-700: #943a23; /* pressed / hover terracotta */
+  --location-blue: #1a73e8;  /* the visitor's location dot */
+  --map-ground: #ece5d8;     /* only if tiles are ever self-hosted or restyled */
+  --map-water: #c9d6d8;
   --white: #ffffff;
 
-  /* ---- Colour roles ---- */
-  --color-text: var(--gray-900);
-  --color-text-muted: var(--gray-600);
+  /* ---- Color roles ---- */
+  --color-page: var(--paper);
+  --color-surface: var(--cream);
+  --color-surface-sunken: var(--band);
+  --color-border: var(--hairline);
+  --color-text: var(--ink);
+  --color-text-muted: var(--ink-muted);
   --color-text-inverse: var(--white);
-  --color-heading: var(--tan-500);
-  --color-link: var(--tan-500);
-  --color-link-hover: #000;
-  --color-primary: var(--tan-500);
-  --color-primary-hover: var(--tan-700);
-  --color-accent: var(--orange-500);
-  --color-accent-strong: var(--orange-700);
-  --color-stop: var(--blue-700);
-  --color-stop-current: var(--orange-700); /* the stop you are on, on the map */
-  --color-route: var(--blue-500);
-  --color-partner: var(--tan-500);
-  --color-surface: var(--white);
-  --color-surface-sunken: var(--sand-50);
-  --color-border: var(--sand-200);
-  --color-focus: var(--blue-500);
+  --color-heading: var(--ink);
+  --color-link: var(--slate-600);
+  --color-link-hover: var(--terracotta-600);
+  --color-primary: var(--terracotta-600);
+  --color-primary-hover: var(--terracotta-700);
+  --color-primary-on-sunken: var(--terracotta-700); /* terracotta text on the band color */
+  --color-accent: var(--terracotta-600);
+  --color-accent-strong: var(--terracotta-600);
+  --color-chrome: var(--slate-600);           /* top bar, next-stop bar */
+  --color-chrome-hover: var(--slate-700);
+  --color-on-chrome: var(--white);
+  --color-on-chrome-muted: var(--slate-100);
+  --color-stop: var(--slate-600);             /* numbered pins and badges */
+  --color-stop-current: var(--terracotta-600); /* the stop you are on */
+  --color-route: var(--slate-600);
+  --color-partner: var(--slate-600);
+  --color-location: var(--location-blue);
+  --color-progress: var(--terracotta-600);
+  --color-focus: var(--location-blue);       /* on paper, cream and band */
+  --color-focus-on-chrome: var(--white);     /* on slate and terracotta surfaces */
 
   /* ---- Type ---- */
   --font-serif: "Lora Variable", Lora, Georgia, serif;
-  --font-sans: Roboto, system-ui, -apple-system, "Segoe UI", sans-serif;
+  --font-sans: Inter, system-ui, -apple-system, "Segoe UI", sans-serif;
   --text-xs: 0.8rem;
   --text-sm: 0.875rem;
   --text-base: 1.0625rem;
@@ -49,7 +62,8 @@
   --leading-tight: 1.2;
   --leading-normal: 1.6;
   --weight-regular: 400;
-  --weight-medium: 500;
+  --weight-medium: 600; /* Inter 600 for buttons and labels */
+  --weight-heading: 600; /* Lora 600 */
   --weight-bold: 700;
 
   /* ---- Spacing (4px-based) ---- */
@@ -66,8 +80,8 @@
   --radius-sm: 6px;
   --radius-md: 12px;
   --radius-pill: 999px;
-  --shadow-sm: 0 1px 6px rgba(0, 0, 0, 0.2);
-  --shadow-lg: 0 10px 30px rgba(0, 0, 0, 0.15);
+  --shadow-sm: 0 1px 6px rgba(42, 37, 32, 0.18);
+  --shadow-lg: 0 10px 30px rgba(42, 37, 32, 0.14);
   --tap-target: 44px;
   --measure: 1024px;
   --measure-prose: 68ch;

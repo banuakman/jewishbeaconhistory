@@ -1,8 +1,7 @@
 @import "@fontsource-variable/lora";
-@import "@fontsource/roboto/400.css";
-@import "@fontsource/roboto/400-italic.css";
-@import "@fontsource/roboto/500.css";
-@import "@fontsource/roboto/700.css";
+@import "@fontsource/inter/400.css";
+@import "@fontsource/inter/600.css";
+@import "@fontsource/inter/700.css";
 @import "./tokens.css";
 
 /* ---- Base ---- */
@@ -17,15 +16,17 @@ body {
   font-size: var(--text-base);
   line-height: var(--leading-normal);
   color: var(--color-text);
-  background: var(--color-surface);
+  background: var(--color-page);
   -webkit-font-smoothing: antialiased;
 }
 
 a { color: var(--color-link); text-underline-offset: 0.15em; }
 a:hover { color: var(--color-link-hover); }
 :focus-visible { outline: 3px solid var(--color-focus); outline-offset: 2px; border-radius: 2px; }
+/* slate and terracotta surfaces: the blue ring is 1.8:1 on slate, so use white (7.9:1) */
+.on-chrome { --color-focus: var(--color-focus-on-chrome); }
 img { max-width: 100%; height: auto; display: block; }
-h1, h2, h3 { font-family: var(--font-serif); font-weight: var(--weight-medium); line-height: var(--leading-tight); color: var(--color-heading); }
+h1, h2, h3 { font-family: var(--font-serif); font-weight: var(--weight-heading); line-height: var(--leading-tight); color: var(--color-heading); }
 h1 { font-size: var(--text-2xl); margin: 0 0 var(--space-2); }
 h2 { font-size: var(--text-xl); margin: var(--space-7) 0 var(--space-2); }
 
@@ -52,7 +53,7 @@ h2 { font-size: var(--text-xl); margin: var(--space-7) 0 var(--space-2); }
 .button.primary { background: var(--color-primary); color: var(--color-text-inverse); }
 .button.primary:hover { background: var(--color-primary-hover); border-color: var(--color-primary-hover); }
 .button.quiet { border-color: transparent; background: transparent; }
-.button.quiet:hover { background: var(--color-surface-sunken); color: var(--color-primary); }
+.button.quiet:hover { background: var(--color-surface-sunken); color: var(--color-primary-on-sunken); }
 .button.icon { width: var(--tap-target); padding: 0; font-size: 1.4rem; line-height: 1; }
 .button.small { min-height: 36px; padding: var(--space-1) var(--space-3); font-size: var(--text-sm); }
 .button:disabled, .button[aria-disabled="true"] { opacity: 0.5; cursor: not-allowed; }
@@ -65,6 +66,7 @@ h2 { font-size: var(--text-xl); margin: var(--space-7) 0 var(--space-2); }
   font-size: var(--text-sm); font-weight: var(--weight-bold); line-height: 1;
   font-variant-numeric: tabular-nums;
 }
+.stop-badge.current { background: var(--color-stop-current); }
 .stop-badge.small { width: 1.7rem; height: 1.7rem; font-size: var(--text-xs); }
 
 /* ---- Card (component: src/components/Card.astro) ---- */
@@ -73,6 +75,9 @@ h2 { font-size: var(--text-xl); margin: var(--space-7) 0 var(--space-2); }
   background: var(--color-surface-sunken); border-radius: var(--radius-md);
 }
 .card.outlined { background: var(--color-surface); border: 1px solid var(--color-border); }
+/* on the band color, muted text is 4.48:1 and terracotta text 4.1:1, so sunken cards
+   use the main text color and the darker terracotta for text */
+.card:not(.outlined) { --color-text-muted: var(--color-text); --color-accent-strong: var(--color-primary-on-sunken); }
 .card-label { margin: 0 0 var(--space-2); font-size: var(--text-xs); letter-spacing: 0.04em; text-transform: uppercase; color: var(--color-text-muted); }
 
 /* ---- Notice (component: src/components/Notice.astro) ---- */
