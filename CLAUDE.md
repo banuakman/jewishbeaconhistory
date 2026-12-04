@@ -12,6 +12,10 @@ Brady Marcus. Banu maintains it.
 
 ## Ground rules
 
+- **Read [`docs/2026-12-03-redesign-brief.md`](docs/2026-12-03-redesign-brief.md)**
+  for how the site should look and behave. Claude Code is the only place that
+  writes code and deploys.
+
 - **Never touch `main`.** The live site deploys from `main` on Heroku. All work
   happens on the `astro-rebuild` branch until Banu says to switch over.
 - **Plan first, then wait for Banu's OK** on any multi-step task. After each
@@ -46,11 +50,17 @@ Brady Marcus. Banu maintains it.
 - It must be a PWA.
 - No database: content stays as files in the repo. A visual editor can be added
   on top later if Anna or BHS want to edit without code.
-- Keep the current look: Lora headings, tan `#816638`, orange `#e86c4f`, blue
-  pins.
-- Hosting: Heroku today. A static host (Cloudflare Pages or Netlify, both free)
-  is recommended at the switch-over. The domain stays where it is. Not decided
-  yet.
+- **Design and layout follow the redesign brief:
+  [`docs/2026-12-03-redesign-brief.md`](docs/2026-12-03-redesign-brief.md).**
+  It replaces the old "keep the current look" (tan `#816638`, orange `#e86c4f`,
+  blue pins): warm paper base, postcard slate `#445265`, terracotta `#B4472B`,
+  Lora 600 headings and Inter body text. Read it before any UI work.
+- Hosting: Cloudflare (Workers static assets, free tier), chosen Dec 3, 2026.
+  Production branch is `astro-rebuild`. Branch pushes get preview builds. The
+  domain and Google Analytics move only at switch-over.
+- **Do not merge to `main` before switch-over.** The root `package.json`
+  `build` script now builds `web/` (the old React build is `build:react`), and
+  Heroku still deploys `main`, so a merge could break the live site.
 - The Tailors page (stop 9) was a copy of the Bernstein page in the old app. It
   was rebuilt from Anna's "Tailors Card (hub stop 9)" Google Doc.
 - Bernstein's Toy Store (stop 8) photo captions were fixed from Anna's
