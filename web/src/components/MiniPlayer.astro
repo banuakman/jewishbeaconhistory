@@ -3,11 +3,16 @@
 // Base.astro keeps it alive across page changes (transition:persist), so the
 // audio guide keeps playing while you move between stops. Any button with
 // data-play / data-src / data-title (see AudioGuide.astro) plays through it.
+// It shows while a track plays or is paused partway, and goes away when the
+// track ends or the close button stops it. It hides while that track's own
+// Listen card is on screen, and while the menu or a full-screen photo is open.
+// See "Docked audio player" in web/DESIGN.md.
 ---
-<section class="mini-player" data-player hidden aria-label="Audio player">
+<section class="mini-player on-chrome" data-player hidden aria-label="Audio player">
   <audio preload="metadata" data-audio></audio>
+  <div class="bar" aria-hidden="true"><span data-progress></span></div>
   <div class="row">
-    <button type="button" class="button primary icon" data-toggle aria-label="Play">
+    <button type="button" class="toggle" data-toggle aria-label="Play">
       <svg class="i-play" viewBox="0 0 24 24" aria-hidden="true"><path d="M8 5.5v13l10.5-6.5z" fill="currentColor" /></svg>
       <svg class="i-pause" viewBox="0 0 24 24" aria-hidden="true"><path d="M7 5h3.5v14H7zM13.5 5H17v14h-3.5z" fill="currentColor" /></svg>
     </button>
@@ -15,14 +20,10 @@
       <a class="title" data-title href="/"></a>
       <span class="time" data-time>0:00</span>
     </div>
-    <button type="button" class="button quiet icon back" data-back aria-label="Back 10 seconds">
-      <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 5V2L7 6l5 4V7a6 6 0 1 1-6 6H4a8 8 0 1 0 8-8z" fill="currentColor" /><text x="12" y="16" text-anchor="middle" font-size="6.5" font-weight="700" fill="currentColor">10</text></svg>
-    </button>
-    <button type="button" class="button quiet icon" data-close aria-label="Close the player">
-      <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6.4 5 5 6.4 10.6 12 5 17.6 6.4 19l5.6-5.6 5.6 5.6 1.4-1.4-5.6-5.6L19 6.4 17.6 5 12 10.6z" fill="currentColor" /></svg>
+    <button type="button" class="close" data-close aria-label="Stop and close the player">
+      <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 6l12 12M18 6 6 18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" /></svg>
     </button>
   </div>
-  <input type="range" class="seek" data-seek min="0" max="0" step="1" value="0" aria-label="Position in the track" />
 </section>
 
 <script>
@@ -33,9 +34,8 @@
   const toggle = player.querySelector<HTMLButtonElement>("[data-toggle]")!;
   const titleLink = player.querySelector<HTMLAnchorElement>("[data-title]")!;
   const time = player.querySelector<HTMLElement>("[data-time]")!;
-  const seek = player.querySelector<HTMLInputElement>("[data-seek]")!;
+  const progress = player.querySelector<HTMLElement>("[data-progress]")!;
   let current: Track | null = null;
-  let seeking = false;
 
   const fmt = (s: number) => {
     if (!Number.isFinite(s)) return "0:00";
@@ -48,9 +48,7 @@
     player.classList.toggle("playing", playing);
     toggle.setAttribute("aria-label", playing ? "Pause" : "Play");
     const dur = audio.duration || 0;
-    if (!seeking) seek.value = String(Math.floor(audio.currentTime));
-    seek.max = String(Math.floor(dur));
-    seek.setAttribute("aria-valuetext", `${fmt(audio.currentTime)} of ${fmt(dur)}`);
+    progress.style.width = `${dur ? Math.min(100, (audio.currentTime / dur) * 100).toFixed(2) : 0}%`;
     time.textContent = dur ? `${fmt(audio.currentTime)} / ${fmt(dur)}` : fmt(audio.currentTime);
     syncPageButtons();
   }
@@ -169,18 +167,9 @@
   });
 
   toggle.addEventListener("click", () => (audio.paused ? audio.play() : audio.pause()));
-  player.querySelector("[data-back]")!.addEventListener("click", () => {
-    audio.currentTime = Math.max(0, audio.currentTime - 10);
-  });
+  // Close stops the audio and hides the player; so does the end of the track.
   player.querySelector("[data-close]")!.addEventListener("click", close);
-  seek.addEventListener("input", () => {
-    seeking = true;
-    time.textContent = `${fmt(Number(seek.value))} / ${fmt(audio.duration)}`;
-  });
-  seek.addEventListener("change", () => {
-    audio.currentTime = Number(seek.value);
-    seeking = false;
-  });
+  audio.addEventListener("ended", close);
   for (const ev of ["play", "pause", "ended", "timeupdate", "loadedmetadata", "durationchange"]) audio.addEventListener(ev, render);
 
   if ("mediaSession" in navigator) {
@@ -200,21 +189,28 @@
 <style>
   .mini-player {
     position: fixed; left: 0; right: 0; bottom: 0; z-index: var(--z-player);
-    padding: var(--space-2) var(--space-4) calc(var(--space-2) + env(safe-area-inset-bottom));
-    background: var(--color-surface); border-top: 1px solid var(--color-border); box-shadow: var(--shadow-lg);
+    padding-bottom: env(safe-area-inset-bottom);
+    background: var(--color-chrome); color: var(--color-on-chrome);
   }
   .mini-player[hidden], .mini-player.tucked { display: none; }
-  .row, .seek { max-width: var(--measure); margin: 0 auto; }
-  .row { display: flex; align-items: center; gap: var(--space-2); }
-  .icon svg { width: 24px; height: 24px; }
+  /* The menu and full-screen photos cover the page; the player steps aside. */
+  :global(body:has(dialog[open])) .mini-player { display: none; }
+  .bar { height: 3px; background: rgba(255, 255, 255, 0.2); }
+  .bar span { display: block; height: 100%; width: 0; background: var(--color-primary); }
+  .row { max-width: var(--measure); margin: 0 auto; height: 61px; padding: 0 var(--space-2) 0 var(--space-4); box-sizing: border-box; display: flex; align-items: center; gap: var(--space-3); }
+  .toggle { flex: none; width: 44px; height: 44px; display: grid; place-items: center; border: 0; border-radius: 50%; background: var(--color-primary); color: var(--color-text-inverse); cursor: pointer; }
+  .toggle:hover { background: var(--color-primary-hover); }
+  .toggle svg { width: 22px; height: 22px; }
   .i-pause, .playing .i-play { display: none; }
   .playing .i-pause { display: block; }
   .meta { flex: 1; min-width: 0; display: grid; line-height: 1.3; }
-  .title { color: var(--color-text); font-weight: var(--weight-medium); text-decoration: none; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
-  .title:hover { text-decoration: underline; }
-  .time { font-size: var(--text-sm); color: var(--color-text-muted); font-variant-numeric: tabular-nums; }
-  .back svg { width: 26px; height: 26px; }
-  .seek { display: block; width: 100%; height: 24px; margin-top: var(--space-1); accent-color: var(--color-primary); }
-  :global(body:has(.mini-player:not([hidden]):not(.tucked))) { padding-bottom: 6.5rem; }
-  :global(body:has(.mini-player:not([hidden]):not(.tucked)) .notice.floating) { bottom: 6.5rem; }
+  .title { color: var(--color-on-chrome); font-weight: var(--weight-bold); font-size: 15px; text-decoration: none; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .title:hover { color: var(--color-on-chrome); text-decoration: underline; }
+  .time { font-size: 13px; color: var(--color-on-chrome-muted); font-variant-numeric: tabular-nums; }
+  .close { flex: none; width: var(--tap-target); height: var(--tap-target); display: grid; place-items: center; border: 0; border-radius: var(--radius-sm); background: none; color: var(--color-on-chrome); cursor: pointer; }
+  .close:hover { background: var(--color-chrome-hover); }
+  .close svg { width: 22px; height: 22px; }
+  /* Room at the end of the page, so the player never covers the next-stop bar. */
+  :global(body:has(.mini-player:not([hidden]):not(.tucked))) { padding-bottom: calc(64px + env(safe-area-inset-bottom)); }
+  :global(body:has(.mini-player:not([hidden]):not(.tucked)) .notice.floating) { bottom: calc(64px + env(safe-area-inset-bottom)); }
 </style>

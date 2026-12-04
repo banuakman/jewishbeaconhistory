@@ -108,8 +108,8 @@ is corrected.
 2. **Photo**, full width, in the photo frame (see "Photo frame" below).
    - On the photo: a full-screen button (top right, round, dark) and dots
      showing the position in the set (bottom center, white).
-   - While the audio plays, a "Photos follow the audio" button sits bottom
-     left on the photo (see below).
+   - While the audio plays, a "Pause slideshow" button sits bottom left on
+     the photo (see below).
    - Swipe to move between photos.
 3. The photo's **caption**, then its **credit** in muted italic, in one small
    line under the photo. No "Photo:" prefix.
@@ -146,18 +146,26 @@ The stop-page layout, with three differences:
 
 ### Mobile: photos and narration
 
-- While the audio plays, photos may advance with it. With no per-photo timings,
-  they advance at even intervals across the clip. This is provisional and will
+- While the audio plays, photos may advance with it (the slideshow). With no
+  per-photo timings, they advance at even intervals across the clip. This is provisional and will
   be judged on the phone test; the fallback is no auto-advance, manual swipe
   only.
-- The "Photos follow the audio" button on the photo pauses that.
+- The slideshow button on the photo (shown while this page's audio plays)
+  reads "Pause slideshow" with a pause icon while photos are advancing, and
+  pauses them. Once stopped it reads "Play slideshow" with a play icon and
+  turns it back on. Pressing play on the page's audio card also turns it back
+  on. The visible label is the button's accessible name.
 - Any touch on the photos (a swipe, or opening full screen) stops the
   auto-advance. The audio keeps playing.
 - **Full screen:** near-black background; a close button and "N of M" at the
-  top; the photo (whole, never cropped) with pinch to zoom and swipe; caption and
+  top; the photo (whole, never cropped) with pinch to zoom (or double-tap /
+  double-click) and swipe; caption and
   credit; the hint "Pinch to zoom. Swipe for the next photo."; and at the
-  bottom a dark bar with a pause button, "Audio keeps playing / Photos wait
-  while you look", and a terracotta "Follow audio" button that rejoins.
+  bottom a dark bar with a pause button, "Audio keeps playing" with
+  "Slideshow paused" under it, and a terracotta "Resume slideshow" button
+  that rejoins.
+- Full screen always loads the largest size available for each photo, so it
+  stays sharp when zoomed.
 
 ### Home (the map page)
 
@@ -249,19 +257,20 @@ follows when the visitor starts.
   on the map its pin (BHA or BHS) is terracotta and every stop pin is slate.
 - Both keep their own URL with the full text in the page.
 
-### Docked audio player (proposed, not yet built)
+### Docked audio player
 
 The phase 1 mini-player, docked to the bottom of the screen.
 
 - **When it shows:** while a track is playing, and also while it is paused
   partway through, so the visitor can resume after moving to another page. It
-  goes away when the track ends or the visitor closes it (a close button on
-  the player).
+  goes away when the track ends or the visitor closes it. The close button
+  stops the audio and hides the player.
 - **When it hides:** while that track's own audio card is on screen (the card
   already has the controls); while the menu or the full-screen photo is open
   (full screen has its own audio bar).
 - **What it holds:** play / pause, the stop's title, a thin progress bar, and
-  close. It is slate, 64px tall, full width.
+  close. It is slate, 64px tall, full width. Play / pause and close each have
+  an accessible name ("Play" / "Pause", "Stop and close the player").
 - **Stacking:**
   - On stop and business pages the next-stop bar is in the page flow, at the
     end of the page. The docked player sits over the bottom of the screen, and
@@ -272,9 +281,6 @@ The phase 1 mini-player, docked to the bottom of the screen.
   - Desktop: the player docks to the bottom of the right-hand panel only, not
     over the map, and hides while the compact player in the story is on
     screen.
-- **Difference from your starting point:** you suggested showing it only while
-  audio plays. I'd keep it while paused partway, because otherwise a visitor
-  who pauses on another page loses the only way to resume.
 
 ### Credits
 
