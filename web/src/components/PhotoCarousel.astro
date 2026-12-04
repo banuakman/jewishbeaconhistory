@@ -1,0 +1,127 @@
+---
+// Full-width photos for stop and business pages: swipe (or the arrows / arrow
+// keys) to move, dots show where you are, and the caption and credit of the
+// photo on screen sit underneath. A photo shows only its caption and credit.
+import { Image } from "astro:assets";
+
+interface Photo {
+  src: ImageMetadata;
+  caption: string;
+  credit?: string;
+  alt?: string;
+}
+interface Props {
+  photos: Photo[];
+  label: string;
+}
+const { photos, label } = Astro.props;
+const many = photos.length > 1;
+---
+{photos.length > 0 && (
+  <section class="carousel" aria-roledescription="carousel" aria-label={`Photos: ${label}`} data-carousel>
+    <div class="stage">
+      <ul class="track" tabindex="0" data-track aria-label={many ? `${photos.length} photos. Swipe or use the arrow keys.` : undefined}>
+        {photos.map((p, i) => (
+          <li aria-roledescription="slide" aria-label={`${i + 1} of ${photos.length}`}>
+            <Image
+              src={p.src}
+              alt={p.alt ?? ""}
+              widths={[480, 800, 1200, 1600]}
+              sizes="(min-width: 1024px) 1024px, 100vw"
+              loading={i === 0 ? "eager" : "lazy"}
+              fetchpriority={i === 0 ? "high" : undefined}
+            />
+          </li>
+        ))}
+      </ul>
+      {many && (
+        <>
+          <button type="button" class="arrow prev" data-prev aria-label="Previous photo">
+            <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M15.4 5.4 14 4l-8 8 8 8 1.4-1.4L8.8 12z" fill="currentColor" /></svg>
+          </button>
+          <button type="button" class="arrow next" data-next aria-label="Next photo">
+            <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M8.6 5.4 10 4l8 8-8 8-1.4-1.4 6.6-6.6z" fill="currentColor" /></svg>
+          </button>
+        </>
+      )}
+    </div>
+    {many && (
+      <div class="dots" aria-hidden="true">
+        {photos.map((_, i) => <span class:list={["dot", { on: i === 0 }]}></span>)}
+      </div>
+    )}
+    <div class="captions" aria-live="polite">
+      {photos.map((p, i) => (
+        <p class="caption" data-caption hidden={i !== 0}>
+          {p.caption}
+          {p.credit && <span class="credit"> Photo: {p.credit}</span>}
+        </p>
+      ))}
+    </div>
+  </section>
+)}
+
+<script>
+  document.addEventListener("astro:page-load", () => {
+    for (const c of document.querySelectorAll<HTMLElement>("[data-carousel]")) {
+      const track = c.querySelector<HTMLElement>("[data-track]")!;
+      const dots = [...c.querySelectorAll<HTMLElement>(".dot")];
+      const captions = [...c.querySelectorAll<HTMLElement>("[data-caption]")];
+      const prev = c.querySelector<HTMLButtonElement>("[data-prev]");
+      const next = c.querySelector<HTMLButtonElement>("[data-next]");
+      if (!prev || !next) continue;
+      const count = captions.length;
+      const index = () => Math.round(track.scrollLeft / track.clientWidth);
+      const go = (i: number) => track.scrollTo({ left: Math.max(0, Math.min(count - 1, i)) * track.clientWidth, behavior: "smooth" });
+      let shown = 0;
+      const sync = () => {
+        const i = index();
+        prev.disabled = i <= 0;
+        next.disabled = i >= count - 1;
+        if (i === shown) return;
+        shown = i;
+        dots.forEach((d, j) => d.classList.toggle("on", j === i));
+        captions.forEach((p, j) => (p.hidden = j !== i));
+      };
+      prev.addEventListener("click", () => go(index() - 1));
+      next.addEventListener("click", () => go(index() + 1));
+      track.addEventListener("scroll", sync, { passive: true });
+      track.addEventListener("keydown", (e) => {
+        if (e.key === "ArrowRight") { go(index() + 1); e.preventDefault(); }
+        if (e.key === "ArrowLeft") { go(index() - 1); e.preventDefault(); }
+      });
+      sync();
+    }
+  });
+</script>
+
+<style>
+  .carousel { margin: 0 calc(-1 * var(--space-4)); }
+  .stage { position: relative; }
+  .track {
+    display: flex; margin: 0; padding: 0; list-style: none;
+    overflow-x: auto; scroll-snap-type: x mandatory; scrollbar-width: none; overscroll-behavior-x: contain;
+    background: var(--color-surface-sunken);
+  }
+  .track::-webkit-scrollbar { display: none; }
+  .track li { flex: 0 0 100%; scroll-snap-align: center; aspect-ratio: 4 / 3; position: relative; }
+  .track :global(img) { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: contain; }
+  .arrow {
+    position: absolute; top: 50%; transform: translateY(-50%);
+    width: var(--tap-target); height: var(--tap-target); display: grid; place-items: center;
+    border: 0; border-radius: 50%; cursor: pointer;
+    background: var(--color-surface); color: var(--color-text); box-shadow: var(--shadow-sm); opacity: 0.92;
+  }
+  .arrow svg { width: 24px; height: 24px; }
+  .arrow:disabled { opacity: 0; pointer-events: none; }
+  .prev { left: var(--space-2); }
+  .next { right: var(--space-2); }
+  .dots { display: flex; justify-content: center; gap: 6px; padding: var(--space-2) 0 0; }
+  .dot { width: 7px; height: 7px; border-radius: 50%; background: var(--color-border); }
+  .dot.on { background: var(--color-chrome); }
+  .captions { padding: var(--space-2) var(--space-4) 0; }
+  .caption { margin: 0; font-size: var(--text-sm); line-height: 1.5; }
+  .credit { color: var(--color-text-muted); }
+  @media (hover: none) { .arrow { display: none; } }
+  @media (min-width: 64rem) { .carousel { margin: 0; } .captions { padding-inline: 0; } }
+</style>

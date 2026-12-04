@@ -1,0 +1,93 @@
+---
+// The slate bar at the top of stop and business pages: a back link, where you
+// are ("Stop 3 of 10"), and a menu with all stops, the businesses and Credits.
+import { getCollection } from "astro:content";
+import StopBadge from "./StopBadge.astro";
+
+interface Props {
+  backHref: string;
+  backLabel: string; // "Map", "Stop 3"
+  label: string; // "Stop 3 of 10"
+  current?: number; // stop number to mark in the menu
+}
+const { backHref, backLabel, label, current } = Astro.props;
+const stops = (await getCollection("stops")).sort((a, b) => a.data.number - b.data.number);
+---
+<header class="top-bar">
+  <div class="inner on-chrome">
+    <a class="back" href={backHref}>
+      <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M15.4 5.4 14 4l-8 8 8 8 1.4-1.4L8.8 12z" fill="currentColor" /></svg>
+      {backLabel}
+    </a>
+    <p class="where">{label}</p>
+    <button type="button" class="menu-button" aria-haspopup="dialog" data-menu-open>
+      <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 6h16v2H4zm0 5h16v2H4zm0 5h16v2H4z" fill="currentColor" /></svg>
+      <span>Menu</span>
+    </button>
+  </div>
+  <dialog class="menu" aria-label="Menu" data-menu>
+    <div class="menu-head on-chrome">
+      <p>Jewish Beacon History Walk</p>
+      <button type="button" class="close" data-menu-close aria-label="Close the menu">
+        <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6.4 5 5 6.4 10.6 12 5 17.6 6.4 19l5.6-5.6 5.6 5.6 1.4-1.4-5.6-5.6L19 6.4 17.6 5 12 10.6z" fill="currentColor" /></svg>
+      </button>
+    </div>
+    <nav aria-label="Tour">
+      <ol>
+        {stops.map((s) => (
+          <li>
+            <a href={`/stops/${s.data.number}/`} aria-current={current === s.data.number ? "page" : undefined}>
+              <StopBadge number={s.data.number} size="small" current={current === s.data.number} />{s.data.title}
+            </a>
+          </li>
+        ))}
+      </ol>
+      <ul>
+        <li><a href="/">Map</a></li>
+        <li><a href="/businesses/">All businesses</a></li>
+        <li><a href="/credits/">Credits</a></li>
+      </ul>
+    </nav>
+  </dialog>
+</header>
+
+<script>
+  document.addEventListener("click", (e) => {
+    const t = e.target as Element;
+    const menu = document.querySelector<HTMLDialogElement>("[data-menu]");
+    if (!menu) return;
+    if (t.closest("[data-menu-open]")) menu.showModal();
+    else if (t.closest("[data-menu-close]") || t === menu) menu.close(); // a tap on the backdrop closes it
+    else if (menu.open && t.closest("[data-menu] a")) menu.close();
+  });
+</script>
+
+<style>
+  .top-bar { position: sticky; top: 0; z-index: var(--z-header); background: var(--color-chrome); color: var(--color-on-chrome); }
+  .inner { max-width: var(--measure); margin: 0 auto; min-height: 52px; padding: 0 var(--space-2); display: grid; grid-template-columns: 1fr auto 1fr; align-items: center; }
+  .back, .menu-button {
+    display: inline-flex; align-items: center; gap: var(--space-1); min-height: var(--tap-target); padding: 0 var(--space-2);
+    color: var(--color-on-chrome); font: inherit; font-weight: var(--weight-medium); text-decoration: none;
+    background: none; border: 0; border-radius: var(--radius-sm); cursor: pointer;
+  }
+  .back:hover, .menu-button:hover { background: var(--color-chrome-hover); color: var(--color-on-chrome); }
+  .back { justify-self: start; }
+  .menu-button { justify-self: end; }
+  svg { width: 22px; height: 22px; flex: none; }
+  .where { margin: 0; font-size: var(--text-sm); color: var(--color-on-chrome-muted); white-space: nowrap; }
+
+  .menu {
+    margin: 0 0 0 auto; height: 100dvh; max-height: none; width: min(22rem, 88vw);
+    padding: 0; border: 0; background: var(--color-surface); color: var(--color-text);
+  }
+  .menu::backdrop { background: rgba(42, 37, 32, 0.45); }
+  .menu-head { display: flex; align-items: center; justify-content: space-between; padding: var(--space-2) var(--space-2) var(--space-2) var(--space-4); background: var(--color-chrome); color: var(--color-on-chrome); }
+  .menu-head p { margin: 0; font-family: var(--font-serif); font-weight: var(--weight-heading); }
+  .close { width: var(--tap-target); height: var(--tap-target); display: grid; place-items: center; background: none; border: 0; color: inherit; border-radius: var(--radius-sm); cursor: pointer; }
+  .menu nav { padding: var(--space-2); }
+  .menu ol, .menu ul { list-style: none; margin: 0; padding: 0; }
+  .menu ul { margin-top: var(--space-2); padding-top: var(--space-2); border-top: 1px solid var(--color-border); }
+  .menu a { display: flex; align-items: center; gap: var(--space-3); min-height: var(--tap-target); padding: var(--space-1) var(--space-2); color: var(--color-text); text-decoration: none; border-radius: var(--radius-sm); }
+  .menu a:hover { background: var(--color-surface-sunken); }
+  .menu a[aria-current="page"] { font-weight: var(--weight-medium); }
+</style>

@@ -1,0 +1,43 @@
+---
+// A list of businesses (or partner organizations) with a thumbnail, the name
+// and "Established <year>" when the text gives one.
+import { Image } from "astro:assets";
+
+export interface Place {
+  href: string;
+  name: string;
+  established?: string;
+  thumb?: ImageMetadata;
+}
+interface Props {
+  places: Place[];
+}
+const { places } = Astro.props;
+---
+<ul class="place-list">
+  {places.map((p) => (
+    <li>
+      <a href={p.href}>
+        <span class="thumb">{p.thumb && <Image src={p.thumb} alt="" widths={[96, 192]} sizes="64px" loading="lazy" />}</span>
+        <span class="text">
+          <span class="name">{p.name}</span>
+          {p.established && <span class="year">Established {p.established}</span>}
+        </span>
+        <svg class="chev" viewBox="0 0 24 24" aria-hidden="true"><path d="M8.6 5.4 10 4l8 8-8 8-1.4-1.4 6.6-6.6z" fill="currentColor" /></svg>
+      </a>
+    </li>
+  ))}
+</ul>
+
+<style>
+  .place-list { list-style: none; margin: 0; padding: 0; border-top: 1px solid var(--color-border); }
+  .place-list li { border-bottom: 1px solid var(--color-border); }
+  a { display: flex; align-items: center; gap: var(--space-3); min-height: var(--tap-target); padding: var(--space-2) 0; color: var(--color-text); text-decoration: none; }
+  a:hover .name { text-decoration: underline; }
+  .thumb { flex: none; width: 64px; height: 64px; border-radius: var(--radius-sm); overflow: hidden; background: var(--color-surface-sunken); }
+  .thumb :global(img) { width: 100%; height: 100%; object-fit: cover; }
+  .text { flex: 1; min-width: 0; display: grid; gap: 2px; }
+  .name { font-weight: var(--weight-medium); line-height: 1.3; }
+  .year { font-size: var(--text-sm); color: var(--color-text-muted); }
+  .chev { flex: none; width: 20px; height: 20px; color: var(--color-text-muted); }
+</style>

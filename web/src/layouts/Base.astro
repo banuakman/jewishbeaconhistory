@@ -48,7 +48,7 @@ const canonical = new URL(Astro.url.pathname, Astro.site);
   </head>
   <body>
     <a class="skip-link" href="#main">Skip to content</a>
-    <Header />
+    {Astro.slots.has("header") ? <slot name="header" /> : <Header />}
     <main id="main">
       <slot />
     </main>

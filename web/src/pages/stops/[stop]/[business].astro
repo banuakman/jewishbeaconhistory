@@ -1,9 +1,16 @@
 ---
+// A business page: the stop-page layout, with three differences. With no
+// audio the text shows directly (no Listen / Read tabs); the other businesses
+// at the same stop are listed below the text; and the bottom bar goes back to
+// the stop. See "Screens" in web/DESIGN.md.
 import { getCollection, render } from "astro:content";
 import Base from "../../../layouts/Base.astro";
-import Gallery from "../../../components/Gallery.astro";
-import AudioGuide from "../../../components/AudioGuide.astro";
-import Button from "../../../components/Button.astro";
+import TopBar from "../../../components/TopBar.astro";
+import PhotoCarousel from "../../../components/PhotoCarousel.astro";
+import ListenRead from "../../../components/ListenRead.astro";
+import PlaceList from "../../../components/PlaceList.astro";
+import BottomBar from "../../../components/BottomBar.astro";
+import { established } from "../../../lib/tour";
 
 export async function getStaticPaths() {
   const all = await getCollection("businesses");
@@ -14,37 +21,42 @@ export async function getStaticPaths() {
       .filter((b) => b.data.stop === entry.data.stop && b.id !== entry.id)
       .sort((a, b) => a.data.order - b.data.order);
     const hub = stops.find((s) => s.data.number === entry.data.stop)!;
-    return { params: { stop, business }, props: { entry, siblings, hub } };
+    return { params: { stop, business }, props: { entry, siblings, hub, total: stops.length } };
   });
 }
-const { entry, siblings, hub } = Astro.props;
+const { entry, siblings, hub, total } = Astro.props;
 const { title, photos, audio } = entry.data;
 const { Content } = await render(entry);
-const hubHref = `/stops/${hub.data.number}/`;
+const n = hub.data.number;
+const hubHref = `/stops/${n}/`;
+const others = siblings.map((b) => ({
+  href: `/stops/${b.id}/`,
+  name: b.data.title,
+  established: established(b.id, b.body)?.label,
+  thumb: b.data.photos[0]?.src,
+}));
 ---
-<Base title={title} description={`${title}: part of stop ${hub.data.number}, ${hub.data.title}, on the Jewish Beacon History Walk.`}>
-  <div class="wrap">
-    <p class="eyebrow"><a href="/">Map</a> · <a href={hubHref}>Stop {hub.data.number}: {hub.data.title}</a></p>
+<Base title={title} description={`${title}: part of stop ${n}, ${hub.data.title}, on the Jewish Beacon History Walk.`}>
+  <TopBar slot="header" backHref={hubHref} backLabel={`Stop ${n}`} label={`Stop ${n} of ${total}`} current={n} />
+  <div class="wrap stop">
+    <PhotoCarousel photos={photos} label={title} />
     <h1>{title}</h1>
-    <Gallery photos={photos} label={title} />
-    <AudioGuide file={audio} title={title} />
-    <div class="prose"><Content /></div>
+    <ListenRead file={audio} title={title} id="business">
+      <Content />
+    </ListenRead>
 
-    {siblings.length > 0 && (
+    {others.length > 0 && (
       <section aria-labelledby="more">
-        <h2 id="more">More at stop {hub.data.number}</h2>
-        <ul class="link-list">
-          {siblings.map((b) => (
-            <li><a href={`/stops/${b.id}/`}>{b.data.listLabel}</a></li>
-          ))}
-        </ul>
+        <h2 id="more">Other businesses at stop {n}</h2>
+        <PlaceList places={others} />
       </section>
     )}
-    <p class="back"><Button href={hubHref}>‹ Back to stop {hub.data.number}</Button></p>
+
+    <BottomBar href={hubHref} label={`Back to stop ${n}`} />
   </div>
 </Base>
 
 <style>
-  .prose { margin-top: var(--space-5); }
-  .back { margin-top: var(--space-7); }
+  .stop h1 { margin: var(--space-5) 0 0; }
+  .stop h2 { margin-top: var(--space-7); }
 </style>

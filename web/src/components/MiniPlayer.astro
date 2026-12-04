@@ -64,9 +64,73 @@
       btn.dataset.state = state;
       const label = btn.querySelector<HTMLElement>("[data-label]");
       if (label) label.textContent = state === "pause" ? "Pause" : state === "resume" ? "Resume" : "Play the audio guide";
+      else btn.setAttribute("aria-label", state === "pause" ? "Pause" : "Play");
       btn.setAttribute("aria-pressed", String(state === "pause"));
     }
+    // Listen cards (ListenRead.astro): progress and times for their track.
+    for (const card of document.querySelectorAll<HTMLElement>("[data-listen]")) {
+      const mine = current?.src === card.dataset.src;
+      const s = card.querySelector<HTMLInputElement>("[data-listen-seek]");
+      const now = card.querySelector<HTMLElement>("[data-listen-now]");
+      const total = card.querySelector<HTMLElement>("[data-listen-total]");
+      if (!s || !now) continue;
+      if (mine && audio.duration) {
+        s.max = String(Math.floor(audio.duration));
+        if (total) total.textContent = fmt(audio.duration);
+      }
+      if (card.dataset.seeking) continue;
+      const t = mine ? audio.currentTime : 0;
+      s.value = String(Math.floor(t));
+      s.setAttribute("aria-valuetext", `${fmt(t)} of ${total?.textContent || ""}`);
+      now.textContent = fmt(t);
+    }
+    tuck();
   }
+
+  // While the Listen card for the playing track is on screen, the docked
+  // player would only repeat it, so it tucks away.
+  const visible = new Set<string>();
+  const observer = "IntersectionObserver" in window
+    ? new IntersectionObserver((entries) => {
+        for (const en of entries) {
+          const src = (en.target as HTMLElement).dataset.src!;
+          if (en.isIntersecting) visible.add(src); else visible.delete(src);
+        }
+        tuck();
+      })
+    : null;
+  function tuck() {
+    player.classList.toggle("tucked", !!current && visible.has(current.src));
+  }
+  document.addEventListener("astro:page-load", () => {
+    visible.clear();
+    observer?.disconnect();
+    for (const card of document.querySelectorAll<HTMLElement>("[data-listen]")) observer?.observe(card);
+    tuck();
+  });
+
+  // Dragging a Listen card's progress bar. On another track, it starts that
+  // track from the chosen point.
+  document.addEventListener("input", (e) => {
+    const s = (e.target as Element).closest?.<HTMLInputElement>("[data-listen-seek]");
+    const card = s?.closest<HTMLElement>("[data-listen]");
+    if (!s || !card) return;
+    card.dataset.seeking = "1";
+    const now = card.querySelector<HTMLElement>("[data-listen-now]");
+    if (now) now.textContent = fmt(Number(s.value));
+  });
+  document.addEventListener("change", (e) => {
+    const s = (e.target as Element).closest?.<HTMLInputElement>("[data-listen-seek]");
+    const card = s?.closest<HTMLElement>("[data-listen]");
+    if (!s || !card) return;
+    delete card.dataset.seeking;
+    const to = Number(s.value);
+    if (current?.src === card.dataset.src) { audio.currentTime = to; return; }
+    const btn = card.querySelector<HTMLButtonElement>("[data-play]");
+    if (!btn) return;
+    play({ src: btn.dataset.src!, title: btn.dataset.title!, href: location.pathname });
+    audio.addEventListener("loadedmetadata", () => { audio.currentTime = to; }, { once: true });
+  });
 
   function play(track: Track) {
     if (current?.src !== track.src) {
@@ -137,7 +201,7 @@
     padding: var(--space-2) var(--space-4) calc(var(--space-2) + env(safe-area-inset-bottom));
     background: var(--color-surface); border-top: 1px solid var(--color-border); box-shadow: var(--shadow-lg);
   }
-  .mini-player[hidden] { display: none; }
+  .mini-player[hidden], .mini-player.tucked { display: none; }
   .row, .seek { max-width: var(--measure); margin: 0 auto; }
   .row { display: flex; align-items: center; gap: var(--space-2); }
   .icon svg { width: 24px; height: 24px; }
@@ -149,6 +213,6 @@
   .time { font-size: var(--text-sm); color: var(--color-text-muted); font-variant-numeric: tabular-nums; }
   .back svg { width: 26px; height: 26px; }
   .seek { display: block; width: 100%; height: 24px; margin-top: var(--space-1); accent-color: var(--color-primary); }
-  :global(body:has(.mini-player:not([hidden]))) { padding-bottom: 6.5rem; }
-  :global(body:has(.mini-player:not([hidden])) .notice.floating) { bottom: 6.5rem; }
+  :global(body:has(.mini-player:not([hidden]):not(.tucked))) { padding-bottom: 6.5rem; }
+  :global(body:has(.mini-player:not([hidden]):not(.tucked)) .notice.floating) { bottom: 6.5rem; }
 </style>
