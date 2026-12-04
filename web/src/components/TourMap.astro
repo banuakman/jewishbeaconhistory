@@ -1,13 +1,17 @@
 ---
 // Interactive map of the walk. Pins come straight from the content files,
-// so adding or moving a stop never means editing this component.
+// so adding or moving a stop never means editing this component. Every pin is
+// slate; the stop you are on (focus) is terracotta. "My location" asks for
+// permission only when pressed; then the visitor's dot shows, the nearest
+// stop's pin turns terracotta, and a "tour:nearest" event tells the page.
 import { getCollection } from "astro:content";
 
 interface Props {
   focus?: number; // stop number to center on (used on stop pages)
   compact?: boolean;
+  home?: boolean; // 300px tall on a phone, the full panel height on desktop
 }
-const { focus, compact = false } = Astro.props;
+const { focus, compact = false, home = false } = Astro.props;
 
 const stops = (await getCollection("stops"))
   .sort((a, b) => a.data.number - b.data.number)
@@ -28,7 +32,7 @@ const partners = (await getCollection("partners")).map((p) => ({
   lng: p.data.lng,
 }));
 ---
-<div class:list={["tour-map", { compact }]}>
+<div class:list={["tour-map", { compact, home }]}>
   <div
     class="canvas"
     data-tour-map
@@ -38,7 +42,10 @@ const partners = (await getCollection("partners")).map((p) => ({
     aria-label="Map of the tour stops along Main Street"
   >
   </div>
-  <button type="button" class="button locate" data-locate>Show my location</button>
+  <button type="button" class="locate" data-locate>
+    <svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="4" fill="none" stroke="currentColor" stroke-width="2" /><path d="M12 2v4M12 18v4M2 12h4M18 12h4" stroke="currentColor" stroke-width="2" stroke-linecap="round" /></svg>
+    My location
+  </button>
   <p class="locate-msg" role="status" data-locate-msg></p>
 </div>
 
@@ -55,6 +62,7 @@ const partners = (await getCollection("partners")).map((p) => ({
     const focus = el.dataset.focus;
     const stops = points.filter((p) => p.kind === "stop");
     const map = L.map(el, { scrollWheelZoom: false });
+    const markers = new Map<string, L.Marker>();
 
     L.tileLayer("https://tiles.stadiamaps.com/tiles/alidade_smooth/{z}/{x}/{y}{r}.png", {
       maxZoom: 20,
@@ -82,6 +90,7 @@ const partners = (await getCollection("partners")).map((p) => ({
           iconAnchor: [17, 17],
         }),
       }).addTo(map);
+      if (p.kind === "stop") markers.set(p.label, marker);
       marker.on("click", () => navigate(p.href));
       marker.on("keypress", (e: any) => {
         if (e.originalEvent?.key === "Enter") navigate(p.href);
@@ -96,7 +105,19 @@ const partners = (await getCollection("partners")).map((p) => ({
     const root = el.parentElement!;
     const btn = root.querySelector<HTMLButtonElement>("[data-locate]");
     const msg = root.querySelector<HTMLElement>("[data-locate-msg]");
-    let you: L.CircleMarker | undefined;
+    let you: L.Marker | undefined;
+    let nearest: string | undefined;
+    // The nearest stop to the visitor turns terracotta (only near the walk).
+    const markNearest = (at: L.LatLng) => {
+      const near = map.getBounds().pad(0.5).contains(at)
+        ? stops.reduce((best, s) => (at.distanceTo([s.lat, s.lng]) < at.distanceTo([best.lat, best.lng]) ? s : best)).label
+        : undefined;
+      if (near === nearest) return;
+      if (nearest && nearest !== focus) markers.get(nearest)?.getElement()?.classList.remove("pin-current");
+      if (near) markers.get(near)?.getElement()?.classList.add("pin-current");
+      nearest = near;
+      document.dispatchEvent(new CustomEvent("tour:nearest", { detail: near ? Number(near) : null }));
+    };
     btn?.addEventListener("click", () => {
       if (msg) msg.textContent = "Finding you…";
       map.locate({ enableHighAccuracy: true, watch: true });
@@ -104,10 +125,14 @@ const partners = (await getCollection("partners")).map((p) => ({
     map.on("locationfound", (e) => {
       if (msg) msg.textContent = "";
       if (!you) {
-        you = L.circleMarker(e.latlng, { radius: 8, color: "#fff", weight: 3, fillColor: "#1a73e8", fillOpacity: 1 }).addTo(map);
+        you = L.marker(e.latlng, {
+          interactive: false, keyboard: false, zIndexOffset: 2000,
+          icon: L.divIcon({ className: "you", html: '<span role="img" aria-label="Your location"></span>', iconSize: [16, 16], iconAnchor: [8, 8] }),
+        }).addTo(map);
         if (map.getBounds().pad(0.5).contains(e.latlng)) map.panTo(e.latlng);
         else if (msg) msg.textContent = "You are away from Main Street right now, so the map stays on the tour.";
       } else you.setLatLng(e.latlng);
+      markNearest(e.latlng);
     });
     map.on("locationerror", () => {
       if (msg) msg.textContent = "Location isn’t available. You can still follow the numbered stops.";
@@ -122,8 +147,19 @@ const partners = (await getCollection("partners")).map((p) => ({
 <style>
   .tour-map { position: relative; }
   .canvas { height: min(70vh, 560px); min-height: 360px; background: var(--color-surface-sunken); z-index: 0; }
+  .home .canvas { height: 300px; min-height: 0; }
+  @media (min-width: 64rem) { .home, .home .canvas { height: 100%; } }
   .compact .canvas { height: 260px; min-height: 0; border-radius: var(--radius-md); }
-  .locate { position: absolute; right: 0.75rem; top: 0.75rem; z-index: var(--z-map-controls); box-shadow: var(--shadow-sm); font-size: 0.9rem; min-height: 40px; }
+  .locate {
+    position: absolute; right: 10px; top: 10px; z-index: var(--z-map-controls);
+    display: inline-flex; align-items: center; gap: 6px; min-height: var(--tap-target); padding: 0 14px;
+    border: 1px solid var(--color-border); border-radius: var(--radius-pill); background: var(--color-surface);
+    color: var(--color-text); font: inherit; font-size: 13px; font-weight: var(--weight-medium); cursor: pointer; box-shadow: var(--shadow-sm);
+  }
+  .locate:hover { background: var(--color-surface-sunken); }
+  .locate svg { width: 16px; height: 16px; }
+  .tour-map :global(.you) { background: none; border: none; }
+  .tour-map :global(.you span) { display: block; width: 16px; height: 16px; box-sizing: border-box; border-radius: 50%; background: var(--color-location); border: 3px solid #fff; box-shadow: 0 0 0 9px color-mix(in srgb, var(--color-location) 25%, transparent); }
   .locate-msg { margin: var(--space-2) 0 0; font-size: var(--text-sm); color: var(--color-text-muted); min-height: 0; }
   .locate-msg:empty { display: none; }
 
