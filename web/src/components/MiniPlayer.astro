@@ -213,4 +213,10 @@
   /* Room at the end of the page, so the player never covers the next-stop bar. */
   :global(body:has(.mini-player:not([hidden]):not(.tucked))) { padding-bottom: calc(64px + env(safe-area-inset-bottom)); }
   :global(body:has(.mini-player:not([hidden]):not(.tucked)) .notice.floating) { bottom: calc(64px + env(safe-area-inset-bottom)); }
+  /* Phone home: the player sits directly above the pinned "Start at stop 1"
+     strip (82px plus the safe area), and the page makes room for both. */
+  @media (max-width: 63.99rem) {
+    :global(body:has(.start-strip)) .mini-player { bottom: calc(82px + env(safe-area-inset-bottom)); padding-bottom: 0; }
+    :global(body:has(.start-strip):has(.mini-player:not([hidden]):not(.tucked))) { padding-bottom: calc(146px + env(safe-area-inset-bottom)); }
+  }
 </style>

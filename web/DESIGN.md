@@ -185,7 +185,9 @@ families who helped build Beacon, New York."
    when it is pressed.
    - With location off, every pin is slate.
    - Once the visitor turns on My location, their location shows and the
-     nearest stop's pin turns terracotta.
+     nearest stop's pin turns terracotta. Away from Main Street (off the
+     map's area) no stop is marked nearest, and a line says the map stays on
+     the tour.
 4. The "Save the tour to this phone" card with "Use it offline on your walk"
    (one line, no wrapping) and a Save button.
 5. The ten stops: number badge, name, a line under it ("N min from stop N−1"),

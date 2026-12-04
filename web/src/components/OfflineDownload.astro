@@ -5,7 +5,29 @@
 import Card from "./Card.astro";
 import Button from "./Button.astro";
 import ProgressBar from "./ProgressBar.astro";
+
+interface Props {
+  compact?: boolean; // the home page's one-line "Save the tour to this phone" card
+}
+const { compact = false } = Astro.props;
 ---
+{compact ? (
+<section class="save-card" id="offline" data-offline data-compact aria-labelledby="save-title" hidden>
+  <div class="save-row">
+    <svg class="save-icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 4v11M7 11l5 5 5-5M5 20h14" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" /></svg>
+    <p class="save-text"><strong id="save-title">Save the tour to this phone</strong><span>Use it offline on your walk</span></p>
+    <Button variant="primary" data-start>Save</Button>
+  </div>
+  <p class="msg" data-msg aria-live="polite" hidden></p>
+  <div data-progress hidden>
+    <ProgressBar label="Saving the tour" id="offline-progress" />
+  </div>
+  <div class="actions">
+    <Button data-cancel size="small" hidden>Stop</Button>
+    <Button variant="quiet" size="small" data-remove hidden>Remove the saved tour</Button>
+  </div>
+</section>
+) : (
 <Card as="section" variant="outlined" label="Before you go" labelId="offline-label" class="offline">
   <div id="offline" data-offline hidden>
     <p class="msg" data-msg aria-live="polite">
@@ -22,6 +44,7 @@ import ProgressBar from "./ProgressBar.astro";
   </div>
   <noscript><p class="msg">Turn on JavaScript to save the tour for offline use.</p></noscript>
 </Card>
+)}
 
 <script>
   type File = { url: string; bytes: number };
@@ -45,7 +68,8 @@ import ProgressBar from "./ProgressBar.astro";
     if (!root) return null;
     return {
       root,
-      card: root.closest<HTMLElement>(".card")!,
+      card: root.closest<HTMLElement>(".card") ?? root,
+      compact: root.hasAttribute("data-compact"),
       msg: root.querySelector<HTMLElement>("[data-msg]")!,
       progressBox: root.querySelector<HTMLElement>("[data-progress]")!,
       bar: root.querySelector<HTMLProgressElement>("progress")!,
@@ -81,12 +105,15 @@ import ProgressBar from "./ProgressBar.astro";
     const ui = el();
     if (!ui) return;
     ui.msg.textContent = text;
+    // The compact card's own line says what Save does; the message is for news.
+    if (ui.compact) ui.msg.hidden = state === "idle" || !text;
     ui.progressBox.hidden = state !== "saving" && state !== "error";
     ui.start.hidden = state === "saving" || state === "saved" || state === "offline";
     ui.cancel.hidden = state !== "saving";
     ui.remove.hidden = !(state === "saved" || state === "update" || (state === "offline" && readSaved()));
-    ui.start.textContent =
-      state === "update" ? "Update the saved tour" : state === "error" ? "Continue saving" : "Save the tour for offline";
+    ui.start.textContent = ui.compact
+      ? state === "update" ? "Update" : state === "error" ? "Continue" : "Save"
+      : state === "update" ? "Update the saved tour" : state === "error" ? "Continue saving" : "Save the tour for offline";
     tick();
   }
   function tick() {
@@ -228,5 +255,15 @@ import ProgressBar from "./ProgressBar.astro";
   .msg { margin: 0 0 var(--space-3); }
   [data-progress] { margin: 0 0 var(--space-3); }
   .actions { display: flex; flex-wrap: wrap; align-items: center; gap: var(--space-2); }
+  .save-card { padding: 12px 14px; background: var(--color-surface); border: 1px solid var(--color-border); border-radius: 14px; }
+  .save-row { display: flex; align-items: center; gap: var(--space-3); }
+  .save-icon { flex: none; width: 22px; height: 22px; color: var(--color-chrome); }
+  .save-text { flex: 1; min-width: 0; margin: 0; display: grid; }
+  .save-text strong { font-size: 14px; font-weight: var(--weight-medium); }
+  .save-text span { font-size: 13px; color: var(--color-text-muted); white-space: nowrap; }
+  .save-card .msg { margin: var(--space-2) 0 0; font-size: 13px; }
+  .save-card [data-progress] { margin: var(--space-2) 0 0; }
+  .save-card .actions:not(:has(:not([hidden]))) { display: none; }
+  .save-card .actions { margin-top: var(--space-2); }
   [hidden] { display: none !important; }
 </style>

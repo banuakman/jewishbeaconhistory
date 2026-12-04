@@ -109,6 +109,8 @@ const links: { href: string; text: string; key: MenuPage }[] = [
   .menu-button { margin-left: auto; width: var(--tap-target); height: var(--tap-target); display: grid; place-items: center; background: none; border: 0; border-radius: var(--radius-sm); color: var(--color-on-chrome); cursor: pointer; }
   .menu-button svg { width: 22px; height: 22px; }
   .where + .menu-button { margin-left: 0; }
+  /* On wide screens the bar runs the full width, as on the desktop canvas. */
+  @media (min-width: 64rem) { .inner { max-width: none; padding: 4px 20px; } }
 
   .menu {
     width: 100vw; height: 100dvh; max-width: none; max-height: none; margin: 0; padding: 0; border: 0;
