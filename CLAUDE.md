@@ -1,116 +1,73 @@
-# Jewish Beacon History Walk: rebuild handover
-
-Read this first. It is the handover from the planning conversation (Dec 3, 2026)
-to the build sessions in Claude Code.
-
-## What this is
+# Jewish Beacon History Walk: notes for Claude Code
 
 A free self-guided walking tour of former Jewish businesses on Main Street,
-Beacon, NY (jewishbeaconhistory.com). Made in 2022 by Banu Akman for the Beacon
-Hebrew Alliance and the Beacon Historical Society; text and narration by Anna
-Brady Marcus. Banu maintains it.
+Beacon, NY (jewishbeaconhistory.com).
 
-## Ground rules
+## Branch and build rules
 
-- **Read [`docs/2026-12-03-redesign-brief.md`](docs/2026-12-03-redesign-brief.md)**
-  for how the site should look and behave. Claude Code is the only place that
-  writes code and deploys.
-
-- **Never touch `main`.** The live site deploys from `main` on Heroku. All work
-  happens on the `astro-rebuild` branch until Banu says to switch over.
-- **Plan first, then wait for Banu's OK** on any multi-step task. After each
+- **Never touch `main`.** The live site deploys from `main`. All work happens on
+  `astro-rebuild` (via pull requests from working branches) until switch-over.
+- **Do not merge to `main` before switch-over.** The root `package.json`
+  `build` script builds `web/` (the old React build is `build:react`), so a
+  merge would change what the live site builds.
+- `astro-rebuild` is the production branch on Cloudflare (Workers static
+  assets). Other branches get preview builds. Settings are in `wrangler.jsonc`
+  (root, used by branch builds) and `web/wrangler.jsonc`; keep them in sync.
+- **Plan first, then wait for approval** on any multi-step task. After each
   major step, summarize what was done and what's next.
 - **Before deleting, overwriting or renaming an existing file**, show what will
   change and wait for confirmation.
-- **At the end of a task**, list every file created or changed, with a link.
-- Keep the content true to Anna's source docs in the project Drive folders.
-  Don't rewrite historical text; flag issues instead.
+- **At the end of a task**, list every file created or changed.
+- This repo is public. Keep planning notes, open questions and anything about
+  people or accounts out of it.
 
-## Current state (branch `astro-rebuild`)
+## Content rules
 
-- The **old React app** (Create React App, 2022) is still at the repo root:
-  `src/`, `public/`, `package.json`. It's untouched apart from 10 photos added to
-  `public/images/`.
-- The **new site** is in `web/`: Astro 7, static output, a PWA via
-  `@vite-pwa/astro`, Leaflet for the map. See `web/README.md` for commands and
-  where content lives.
-  - Content is one Markdown file per page: 10 stops, 18 businesses,
-    2 partners (BHA, BHS), plus home and credits. It was extracted from the old
-    `src/App.js` by `web/scripts/extract-content.mjs`, and every old paragraph,
-    caption and credit was verified as present.
-  - Photos are resized to max 1600px in `web/src/assets/photos/` (71 MB down to
-    32 MB). Astro makes responsive WebP sizes at build time.
-  - Audio is in `web/public/audio/` (13 MP3s).
-  - All 30 old URLs redirect to the new ones (`web/src/data/redirects.json`).
-  - `npm run build` passes and outputs 33 pages.
+- Content is one Markdown file per page in `web/src/content/` (stops,
+  businesses, partners, pages). Don't rewrite historical text; flag issues
+  instead.
+- Don't add content layers that aren't in the source text (no timelines, themes
+  or photo categories). A photo shows only its caption and credit.
+- Business years come from the "Date established" line in each business's text.
 
-## Decisions already made
+## Code layout
 
-- Astro rebuild, not an in-place upgrade of the React app.
-- It must be a PWA.
-- No database: content stays as files in the repo. A visual editor can be added
-  on top later if Anna or BHS want to edit without code.
-- **Design and layout follow the redesign brief:
-  [`docs/2026-12-03-redesign-brief.md`](docs/2026-12-03-redesign-brief.md).**
-  It replaces the old "keep the current look" (tan `#816638`, orange `#e86c4f`,
-  blue pins): warm paper base, postcard slate `#445265`, terracotta `#B4472B`,
-  Lora 600 headings and Inter body text. Read it before any UI work.
-- Hosting: Cloudflare (Workers static assets, free tier), chosen Dec 3, 2026.
-  Production branch is `astro-rebuild`. Branch pushes get preview builds. The
-  domain and Google Analytics move only at switch-over.
-- **Do not merge to `main` before switch-over.** The root `package.json`
-  `build` script now builds `web/` (the old React build is `build:react`), and
-  Heroku still deploys `main`, so a merge could break the live site.
-- The Tailors page (stop 9) was a copy of the Bernstein page in the old app. It
-  was rebuilt from Anna's "Tailors Card (hub stop 9)" Google Doc.
-- Bernstein's Toy Store (stop 8) photo captions were fixed from Anna's
-  "Bernstein's Toys Card (hub stop 8)" doc.
-- Stops 8 and 9 now link to those two business pages; the old site never did.
-- Fixed a "20220" typo on the BHS page and the old URL typo
-  `/stop7_BeaconTheather`, which now redirects.
+- The **old React app** (2022) is still at the repo root: `src/`, `public/`,
+  `package.json`. Leave it alone until switch-over.
+- The **new site** is in `web/`: Astro, static output, a PWA via
+  `@vite-pwa/astro`, Leaflet for the map. See `web/README.md` for commands.
+  - Photos: `web/src/assets/photos/` (max 1600px; Astro makes WebP sizes).
+  - Audio: `web/public/audio/`.
+  - Old URLs redirect via `web/src/data/redirects.json`.
+- The first `npm run build` takes about 40s (image generation); later builds
+  are cached. Test the PWA with `npm run build` then `npm run preview`, not
+  `npm run dev`.
+- Map tiles: Stadia Maps (`alidade_smooth`). A new domain or preview address may
+  need to be allowed there, or tiles won't load.
 
-## Open questions for Banu
+## Design
 
-1. Keep the stop 8 and stop 9 business pages listed on their stops (new
-   behavior)?
-2. The Garment Worker statue photo on the Tailors page is CC BY-NC-ND. Keep it?
-3. The BHS page still describes the April 2022 exhibition. New text is needed
-   from Banu, Anna or BHS.
-4. Final host: stay on Heroku, or move to a static host?
+Tokens live in `web/src/styles/tokens.css`; rules and components in
+`web/DESIGN.md`; everything is shown on `/styleguide/`. Use role tokens, never
+raw values.
 
-## Next phases (in order)
+| Role | Value |
+| --- | --- |
+| Page background (paper) | `#F4EFE6` |
+| Card / raised surface | `#FFFDF8` |
+| Band / inactive tab track | `#E6DED0` |
+| Hairline | `#DDD3C2` |
+| Text | `#2A2520` |
+| Muted text | `#6B6257` |
+| Slate: top bar, numbered pins, route line, next-stop bar | `#445265` |
+| Terracotta: play button, primary buttons, current stop pin, progress | `#B4472B` |
+| Light text on slate | `#D1D5CC` |
+| Your-location dot | `#1A73E8` with a soft halo |
 
-1. **Tour usability**
-   - A "Download the whole tour for offline" button that caches all photos and
-     audio.
-   - Audio that keeps playing between pages, as a persistent mini-player.
-   - A clearer first-visit "how this works" note.
-   - Test on a real phone on Main Street.
-2. **Accessibility and content pass**
-   - Write `alt` text for every photo; today only captions exist (`alt` field
-     in the frontmatter).
-   - Keyboard and screen-reader check.
-   - BHS copy update.
-   - Add the Yali Lewis interview (Anna's Drive, `Yali Lewis interview
-     IMG_8298.MOV`, 63 MB) as compressed audio or video on the Lewis & Pine
-     page.
-3. **Switch-over** (only when Banu approves)
-   - Move `web/` to the repo root and remove the old React app (show the file
-     list first).
-   - Unregister the old service worker for returning visitors.
-   - Set up hosting and redirects, then point the domain.
-   - Consider a fresh repo without the 290 MB of history.
-
-## Things to know
-
-- The map tiles come from Stadia Maps (`alidade_smooth`), same as the old site.
-  A new domain or preview URL may need registering in the Stadia account, or
-  tiles won't load there.
-- Google Analytics `G-H18PWXNQ2D` was on the old site and is not yet wired into
-  the new one. Ask whether it is still wanted.
-- The first `npm run build` takes about 40s because of image generation; later
-  builds are cached.
-- To test the PWA (offline, the update prompt), use `npm run build` then
-  `npm run preview`, not `npm run dev`.
-- Source material from Anna (photos, card docs, interviews) is in Google Drive:
-  the "Walking Tour Hub Stop #1–#10" folders, shared by annabradynuse@gmail.com.
+- Headings: Lora 600. Body and UI: Inter 400, 600, 700.
+- Text and labels reach 4.5:1 contrast. (Muted text on the band colour is
+  4.48:1, so use the main text colour there.)
+- No emoji, no gradients. Touch targets at least 44px. Anything that moves by
+  itself has a visible pause.
+- Every stop, business and partner page is static HTML at its own URL with the
+  full text in the page.
