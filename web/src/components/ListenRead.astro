@@ -10,8 +10,9 @@ interface Props {
   file?: string;
   title: string; // shown on the phone's lock screen
   id: string; // unique on the page
+  deskLabel?: string; // the compact desktop player's label, e.g. "Listen to this stop"
 }
-const { file, title, id } = Astro.props;
+const { file, title, id, deskLabel = "Audio guide" } = Astro.props;
 const src = file ? `/audio/${file}` : undefined;
 const total = audioSeconds(file);
 ---
@@ -28,7 +29,7 @@ const total = audioSeconds(file);
           <svg class="i-pause" viewBox="0 0 24 24" aria-hidden="true"><path d="M7 5h3.5v14H7zM13.5 5H17v14h-3.5z" fill="currentColor" /></svg>
         </button>
         <div class="progress-area" hidden>
-          <p class="listen-label">Audio guide</p>
+          <p class="listen-label"><span class="phone-l">Audio guide</span><span class="desk-l">{deskLabel}</span></p>
           <input type="range" class="seek" min="0" max={total ?? 0} step="1" value="0" aria-label="Position in the audio" data-listen-seek />
           <div class="times"><span data-listen-now>0:00</span><span data-listen-total>{total ? fmtTime(total) : ""}</span></div>
         </div>
@@ -124,4 +125,20 @@ const total = audioSeconds(file);
   .listen-card audio { width: 100%; }
   .read-only { margin-top: var(--space-4); }
   .prose :global(p) { margin: 0 0 var(--space-4); }
+  .desk-l { display: none; }
+  /* Desktop: no tabs. A compact "Listen to this stop" player, then the text. */
+  @media (min-width: 64rem) {
+    .listen-read { margin-top: 20px; }
+    .tabs, .tabs[hidden] { display: none; }
+    .panel[hidden] { display: block !important; }
+    .panel[data-panel="listen"] { margin-top: 0; }
+    .listen-card { gap: 14px; padding: 12px 16px; border-radius: 14px; }
+    .play { width: 48px; height: 48px; }
+    .play svg { width: 20px; height: 20px; }
+    .phone-l { display: none; }
+    .desk-l { display: inline; }
+    .listen-label { font-size: 14px; }
+    .panel.prose, .read-only { margin-top: 22px; font-size: 17px; line-height: 1.65; max-width: 64ch; }
+    .prose :global(p) { margin: 0 0 14px; }
+  }
 </style>

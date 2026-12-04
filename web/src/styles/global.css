@@ -119,3 +119,7 @@ h2 { font-size: var(--text-xl); margin: var(--space-7) 0 var(--space-2); }
 
 /* ---- Footer ---- */
 .site-footer { margin-top: var(--space-8); padding: var(--space-6) 0 2.5rem; border-top: 1px solid var(--color-border); font-size: var(--text-sm); color: var(--color-text-muted); }
+
+/* Height of the slate top bar: taller on desktop, where it holds the sections. */
+:root { --bar-h: 52px; }
+@media (min-width: 64rem) { :root { --bar-h: 68px; } }

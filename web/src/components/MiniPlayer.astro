@@ -184,6 +184,15 @@
   }
 
   document.addEventListener("astro:page-load", syncPageButtons);
+
+  // Desktop: beside the map, the player docks under the story panel only.
+  function dock() {
+    const panel = document.querySelector<HTMLElement>(".split-story, .home .panel");
+    const left = panel && matchMedia("(min-width: 64rem)").matches ? panel.getBoundingClientRect().left : 0;
+    player.style.left = left ? `${Math.round(left)}px` : "";
+  }
+  document.addEventListener("astro:page-load", dock);
+  window.addEventListener("resize", dock);
 </script>
 
 <style>

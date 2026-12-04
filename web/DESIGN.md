@@ -222,6 +222,11 @@ follows when the visitor starts.
   scrolling, or jump to Stop N+1".
   - The map shows the stops and the two partner organizations only, no pins for
     businesses.
+  - The map view fits the route and the two partner pins with modest padding,
+    so the route fills most of the panel and neighboring pins (4 and 5, 6 to
+    9) stay clearly apart. The phone map uses the same fit. On a stop,
+    business or partner page the whole route stays in view and only the
+    current pin changes color; the map never zooms in on it.
   - The split screen never replaces real pages: every stop and business keeps
     its own URL with its full content.
 - **All businesses:** "Businesses on the walk", a count line, and a "Sort by"
@@ -244,8 +249,12 @@ follows when the visitor starts.
   "N of M". It closes with Escape, a close button, or a click outside the
   photo, and focus returns to the photo that opened it.
 - **Photo archive:** every photo in a grid, opening large with caption and
-  credit. Filter by stop and by business. A year filter only if years can be
-  read reliably from the existing captions.
+  credit. Filter by stop and by business; the business list follows the
+  chosen stop. In the grid each caption and credit shows in full, never
+  cut short, followed by a link to the page the photo is on; cards in a row
+  can be different heights. There is no year filter: the captions give dates in too many forms
+  ("c. 1890s", "1917-1921", "March 6, 2022", none at all) to read reliably.
+  Same layout on a phone, two photos to a row.
 
 ### Partner pages (Beacon Hebrew Alliance, Beacon Historical Society)
 

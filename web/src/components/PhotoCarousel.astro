@@ -38,7 +38,7 @@ const n = photos.length;
               src={p.src}
               alt={p.alt ?? ""}
               widths={[480, 800, 1200, 1600]}
-              sizes="(min-width: 1024px) 1024px, 100vw"
+              sizes="(min-width: 64rem) 740px, (min-width: 45rem) 720px, 100vw"
               loading={i === 0 ? "eager" : "lazy"}
               fetchpriority={i === 0 ? "high" : undefined}
               data-open-viewer
@@ -74,6 +74,7 @@ const n = photos.length;
       {photos.map((p, i) => (
         <p class="caption" data-caption hidden={i !== 0}>
           {p.caption}{p.credit && <> <span class="credit">{p.credit}</span></>}
+          {many && <span class="count"> · {i + 1} of {n}</span>}
         </p>
       ))}
     </div>
@@ -370,7 +371,20 @@ const n = photos.length;
   .credit { color: var(--color-text-muted); font-style: italic; }
   /* Phones swipe; arrows only on wider screens with a mouse. */
   @media (max-width: 47.99rem), (hover: none) { .arrow { display: none; } }
-  @media (min-width: 64rem) { .carousel { margin: 0; } .stage { border-radius: var(--radius-md); overflow: hidden; } .captions { padding-inline: 0; } }
+  .count { display: none; color: var(--color-text-muted); }
+  /* Desktop: white round arrows, "N of M" after the caption instead of dots. */
+  @media (min-width: 64rem) {
+    .carousel { margin: 0; }
+    .stage { border-radius: 12px; overflow: hidden; }
+    .captions { padding-inline: 0; }
+    .caption { font-size: 14px; }
+    .count { display: inline; }
+    .dots { display: none; }
+    .arrow { width: 44px; height: 44px; background: rgba(255, 255, 255, 0.92); color: var(--color-chrome); }
+    .arrow:hover { background: var(--white); color: var(--color-chrome); }
+    .arrow.prev { left: 12px; }
+    .arrow.next { right: 12px; }
+  }
 
   /* Full screen */
   .viewer {

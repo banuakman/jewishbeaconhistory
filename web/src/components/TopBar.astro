@@ -9,7 +9,7 @@
 import { getCollection } from "astro:content";
 import StopBadge from "./StopBadge.astro";
 
-export type MenuPage = "map" | "businesses" | "credits" | "beacon-hebrew-alliance" | "beacon-historical-society";
+export type MenuPage = "map" | "businesses" | "photos" | "credits" | "beacon-hebrew-alliance" | "beacon-historical-society";
 interface Props {
   backHref?: string;
   backLabel?: string; // "Map", "Stop 3"
@@ -21,24 +21,35 @@ const { backHref, backLabel, label, stop, page } = Astro.props;
 const stops = (await getCollection("stops")).sort((a, b) => a.data.number - b.data.number);
 const open = stop !== undefined;
 const cur = (p: MenuPage) => (page === p ? "page" : undefined);
-// Photo archive joins the list when its page exists.
 const links: { href: string; text: string; key: MenuPage }[] = [
   { href: "/businesses/", text: "All businesses", key: "businesses" },
+  { href: "/photos/", text: "Photo archive", key: "photos" },
   { href: "/beacon-hebrew-alliance/", text: "Beacon Hebrew Alliance", key: "beacon-hebrew-alliance" },
   { href: "/beacon-historical-society/", text: "Beacon Historical Society", key: "beacon-historical-society" },
   { href: "/credits/", text: "Credits", key: "credits" },
 ];
+// Desktop: the site name and four sections; the current one is a white pill.
+// A stop or partner page belongs to the tour map.
+const section = page === "businesses" || page === "photos" || page === "credits" ? page : "map";
+const desk = [
+  { href: "/", text: "Tour map", key: "map" },
+  { href: "/businesses/", text: "Businesses", key: "businesses" },
+  { href: "/photos/", text: "Photo archive", key: "photos" },
+  { href: "/credits/", text: "Credits", key: "credits" },
+];
 ---
 <header class="top-bar">
-  <div class="inner on-chrome">
-    {backHref ? (
+  <div class:list={["inner on-chrome", { "has-back": !!backHref }]}>
+    {backHref && (
       <a class="back" href={backHref}>
         <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M15 18l-6-6 6-6" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" /></svg>
         {backLabel}
       </a>
-    ) : (
-      <a class="site" href="/">Jewish Beacon History Walk</a>
     )}
+    <a class="site" href="/">Jewish Beacon History Walk</a>
+    <nav class="desk-nav" aria-label="Main">
+      {desk.map((d) => <a href={d.href} aria-current={section === d.key ? "page" : undefined}>{d.text}</a>)}
+    </nav>
     {label && <p class="where">{label}</p>}
     <button type="button" class="menu-button" aria-label="Menu" aria-haspopup="dialog" data-menu-open>
       <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 7h16M4 12h16M4 17h16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" /></svg>
@@ -109,8 +120,21 @@ const links: { href: string; text: string; key: MenuPage }[] = [
   .menu-button { margin-left: auto; width: var(--tap-target); height: var(--tap-target); display: grid; place-items: center; background: none; border: 0; border-radius: var(--radius-sm); color: var(--color-on-chrome); cursor: pointer; }
   .menu-button svg { width: 22px; height: 22px; }
   .where + .menu-button { margin-left: 0; }
-  /* On wide screens the bar runs the full width, as on the desktop canvas. */
-  @media (min-width: 64rem) { .inner { max-width: none; padding: 4px 20px; } }
+  .desk-nav { display: none; }
+  .has-back .site { display: none; }
+  /* Desktop: the bar runs the full width with the site name and the four
+     sections, as on the desktop canvas; no back link, label or menu button. */
+  @media (min-width: 64rem) {
+    .inner { max-width: none; height: var(--bar-h); padding: 0 28px; gap: 28px; }
+    .has-back .site { display: inline-flex; }
+    .back, .where, .menu-button { display: none; }
+    .site { padding: 0; font-size: 20px; }
+    .site:hover { background: none; text-decoration: underline; }
+    .desk-nav { display: flex; flex-wrap: wrap; gap: 4px; }
+    .desk-nav a { display: inline-flex; align-items: center; min-height: 40px; padding: 0 14px; border-radius: var(--radius-pill); color: var(--color-on-chrome); font-weight: var(--weight-medium); font-size: 14px; text-decoration: none; }
+    .desk-nav a:hover { background: var(--color-chrome-hover); color: var(--color-on-chrome); }
+    .desk-nav a[aria-current="page"] { background: var(--white); color: var(--color-chrome); }
+  }
 
   .menu {
     width: 100vw; height: 100dvh; max-width: none; max-height: none; margin: 0; padding: 0; border: 0;

@@ -10,6 +10,7 @@ import PhotoCarousel from "../../../components/PhotoCarousel.astro";
 import ListenRead from "../../../components/ListenRead.astro";
 import PlaceList from "../../../components/PlaceList.astro";
 import BottomBar from "../../../components/BottomBar.astro";
+import SplitPage from "../../../components/SplitPage.astro";
 import { established } from "../../../lib/tour";
 
 export async function getStaticPaths() {
@@ -38,7 +39,8 @@ const others = siblings.map((b) => ({
 ---
 <Base title={title} description={`${title}: part of stop ${n}, ${hub.data.title}, on the Jewish Beacon History Walk.`} footer={false}>
   <TopBar slot="header" backHref={hubHref} backLabel={`Stop ${n}`} label={`Stop ${n} of ${total}`} page="businesses" />
-  <div class="wrap stop">
+  <SplitPage current={String(n)} photoFirst>
+    <p class="kicker desk-only">Stop {n} of {total} <a href={hubHref}>Back to stop {n}</a></p>
     <PhotoCarousel photos={photos} label={title} />
     <h1>{title}</h1>
     <ListenRead file={audio} title={title} id="business">
@@ -53,13 +55,6 @@ const others = siblings.map((b) => ({
     )}
 
     <BottomBar href={hubHref} label={`Back to stop ${n}`} />
-  </div>
+  </SplitPage>
 </Base>
 
-<style>
-  .stop { display: flex; flex-direction: column; min-height: calc(100dvh - 52px); }
-  .stop > :global(.bottom-bar) { margin-top: auto; }
-  .stop h1 { margin: var(--space-5) 0 0; font-size: 26px; line-height: 1.2; }
-  .stop section { margin-bottom: var(--space-7); }
-  .stop h2 { margin: var(--space-6) 0 var(--space-2); font-size: 18px; }
-</style>

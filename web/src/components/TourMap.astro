@@ -10,8 +10,10 @@ interface Props {
   focus?: number; // stop number to center on (used on stop pages)
   compact?: boolean;
   home?: boolean; // 300px tall on a phone, the full panel height on desktop
+  split?: boolean; // the desktop split screen: fills its column, shows the whole walk
+  current?: string; // pin label to mark terracotta without zooming ("3", "BHA")
 }
-const { focus, compact = false, home = false } = Astro.props;
+const { focus, compact = false, home = false, split = false, current } = Astro.props;
 
 const stops = (await getCollection("stops"))
   .sort((a, b) => a.data.number - b.data.number)
@@ -32,12 +34,13 @@ const partners = (await getCollection("partners")).map((p) => ({
   lng: p.data.lng,
 }));
 ---
-<div class:list={["tour-map", { compact, home }]}>
+<div class:list={["tour-map", { compact, home, split }]}>
   <div
     class="canvas"
     data-tour-map
     data-points={JSON.stringify([...stops, ...partners])}
     data-focus={focus}
+    data-current={current}
     role="region"
     aria-label="Map of the tour stops along Main Street"
   >
@@ -56,13 +59,21 @@ const partners = (await getCollection("partners")).map((p) => ({
 
   type Point = { kind: string; label: string; title: string; href: string; lat: number; lng: number };
 
-  document.addEventListener("astro:page-load", () => {
-  for (const el of document.querySelectorAll<HTMLElement>("[data-tour-map]")) {
+  // A map that isn't shown (the desktop split screen on a phone) is set up
+  // only once it appears, so phones never load its tiles.
+  function setupVisible() {
+  for (const el of document.querySelectorAll<HTMLElement>("[data-tour-map]:not([data-ready])")) {
+    if (!el.offsetParent) continue;
+    el.dataset.ready = "";
     const points: Point[] = JSON.parse(el.dataset.points ?? "[]");
-    const focus = el.dataset.focus;
+    const focus = el.dataset.focus ?? el.dataset.current;
+    const zoomTo = el.dataset.focus;
     const stops = points.filter((p) => p.kind === "stop");
-    const map = L.map(el, { scrollWheelZoom: false });
+    // Fractional zoom lets the route fill the panel instead of snapping to
+    // the next whole zoom level, which can leave it at half the width.
+    const map = L.map(el, { scrollWheelZoom: false, zoomSnap: 0.25, zoomDelta: 0.5 });
     const markers = new Map<string, L.Marker>();
+    const partnerMarkers: L.Marker[] = [];
 
     L.tileLayer("https://tiles.stadiamaps.com/tiles/alidade_smooth/{z}/{x}/{y}{r}.png", {
       maxZoom: 20,
@@ -77,7 +88,7 @@ const partners = (await getCollection("partners")).map((p) => ({
     }).addTo(map);
 
     for (const p of points) {
-      const current = p.kind === "stop" && p.label === focus;
+      const current = p.label === focus;
       const marker = L.marker([p.lat, p.lng], {
         title: p.title,
         alt: p.title,
@@ -91,15 +102,48 @@ const partners = (await getCollection("partners")).map((p) => ({
         }),
       }).addTo(map);
       if (p.kind === "stop") markers.set(p.label, marker);
+      else partnerMarkers.push(marker);
       marker.on("click", () => navigate(p.href));
       marker.on("keypress", (e: any) => {
         if (e.originalEvent?.key === "Enter") navigate(p.href);
       });
     }
 
-    const focused = stops.find((s) => s.label === focus);
+    const focused = stops.find((s) => s.label === zoomTo);
     if (focused) map.setView([focused.lat, focused.lng], 16);
-    else map.fitBounds(L.latLngBounds(points.map((p) => [p.lat, p.lng] as [number, number])), { padding: [28, 28] });
+    // The route and the two partner pins, with room for the pins themselves and
+    // the controls along the edges.
+    else map.fitBounds(L.latLngBounds(points.map((p) => [p.lat, p.lng] as [number, number])), {
+      paddingTopLeft: [58, 56], paddingBottomRight: [24, 44],
+    });
+
+    // Pins that sit closer than a pin's width (4 and 5, and 7 to 9 on a
+    // phone) are nudged apart on screen so each number stays readable and
+    // tappable. Their place on the route doesn't change.
+    const all = [...markers.values(), ...partnerMarkers];
+    const declutter = () => {
+      const min = 38;
+      const pos = all.map((m) => map.latLngToLayerPoint(m.getLatLng()));
+      const off = all.map(() => L.point(0, 0));
+      for (let round = 0; round < 6; round++) {
+        for (let i = 0; i < all.length; i++)
+          for (let j = i + 1; j < all.length; j++) {
+            const a = pos[i].add(off[i]), b = pos[j].add(off[j]);
+            let d = b.subtract(a), len = Math.hypot(d.x, d.y);
+            if (len >= min) continue;
+            if (len < 0.01) { d = L.point(1, 0); len = 1; }
+            const push = d.multiplyBy((min - len) / len / 2);
+            off[i] = off[i].subtract(push);
+            off[j] = off[j].add(push);
+          }
+      }
+      all.forEach((m, i) => {
+        const span = m.getElement()?.querySelector<HTMLElement>("span");
+        if (span) span.style.translate = `${off[i].x.toFixed(1)}px ${off[i].y.toFixed(1)}px`;
+      });
+    };
+    declutter();
+    map.on("zoomend", declutter);
 
     // Location is only requested when the visitor asks for it.
     const root = el.parentElement!;
@@ -141,13 +185,16 @@ const partners = (await getCollection("partners")).map((p) => ({
     // Stop following the location when leaving the page.
     document.addEventListener("astro:before-swap", () => { map.stopLocate(); map.remove(); }, { once: true });
   }
-  });
+  }
+  document.addEventListener("astro:page-load", setupVisible);
+  window.addEventListener("resize", setupVisible);
 </script>
 
 <style>
   .tour-map { position: relative; }
   .canvas { height: min(70vh, 560px); min-height: 360px; background: var(--color-surface-sunken); z-index: 0; }
   .home .canvas { height: 300px; min-height: 0; }
+  .split, .split .canvas { height: 100%; min-height: 0; }
   @media (min-width: 64rem) { .home, .home .canvas { height: 100%; } }
   .compact .canvas { height: 260px; min-height: 0; border-radius: var(--radius-md); }
   .locate {
