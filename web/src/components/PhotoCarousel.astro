@@ -8,8 +8,8 @@
 // whole photos on a dark screen, "N of M", caption and credit, and a small
 // audio bar while the tour audio is loaded. Escape or the close button closes
 // it. While this page's audio plays, the photos advance with it at even
-// intervals; any touch on the photos stops that, and "Photos follow the
-// audio" (on the photo) or "Follow audio" (full screen) turns it back on.
+// intervals (the slideshow); any touch on the photos stops that, and "Play
+// slideshow" (on the photo) or "Resume slideshow" (full screen) turns it back on.
 // Full screen has pinch to zoom (and double-tap or double-click).
 // See "Photo frame" and "Mobile: photos and narration" in web/DESIGN.md.
 import { Image } from "astro:assets";
@@ -50,10 +50,10 @@ const n = photos.length;
         <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 9V4h5M20 9V4h-5M4 15v5h5M20 15v5h-5" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" /></svg>
       </button>
       {many && (
-        <button type="button" class="on-photo follow" data-follow aria-pressed="true" hidden>
+        <button type="button" class="on-photo follow" data-follow data-state="playing" hidden>
           <svg class="i-pause" viewBox="0 0 24 24" aria-hidden="true"><path d="M7 5h3.5v14H7zM13.5 5H17v14h-3.5z" fill="currentColor" /></svg>
           <svg class="i-play" viewBox="0 0 24 24" aria-hidden="true"><path d="M8 5.5v13l10.5-6.5z" fill="currentColor" /></svg>
-          <span data-follow-label>Photos follow the audio</span>
+          <span data-follow-label>Pause slideshow</span>
         </button>
       )}
       {many && (
@@ -90,7 +90,8 @@ const n = photos.length;
         {photos.map((p, i) => (
           <li data-viewer-slide>
             <div class="v-frame">
-              <Image src={p.src} alt={p.alt ?? ""} widths={[800, 1200, 1600]} sizes="100vw" loading="lazy" />
+              {/* Full screen always loads the largest size we have, so zooming stays sharp. */}
+              <Image src={p.src} alt={p.alt ?? ""} widths={[p.src.width]} sizes={`${p.src.width}px`} loading="lazy" />
             </div>
             <p class="v-caption">
               {p.caption}{p.credit && <> <span class="v-credit">{p.credit}</span></>}
@@ -114,8 +115,8 @@ const n = photos.length;
           <svg class="i-play" viewBox="0 0 24 24" aria-hidden="true"><path d="M8 5.5v13l10.5-6.5z" fill="currentColor" /></svg>
           <svg class="i-pause" viewBox="0 0 24 24" aria-hidden="true"><path d="M7 5h3.5v14H7zM13.5 5H17v14h-3.5z" fill="currentColor" /></svg>
         </button>
-        <p class="v-audio-text"><strong data-viewer-status>Audio keeps playing</strong><span>Photos wait while you look</span></p>
-        {many && <button type="button" class="v-follow" data-viewer-follow hidden>Follow audio</button>}
+        <p class="v-audio-text"><strong data-viewer-status>Audio keeps playing</strong><span>Slideshow paused</span></p>
+        {many && <button type="button" class="v-follow" data-viewer-follow hidden>Resume slideshow</button>}
       </div>
     </dialog>
   </section>
@@ -226,7 +227,7 @@ const n = photos.length;
         captions.forEach((p, j) => (p.hidden = j !== i));
       };
 
-      // Photos follow the audio: even intervals across this page's track.
+      // The slideshow: photos advance at even intervals across this page's track.
       let following = true;
       const ours = () => {
         const a = audio();
@@ -238,9 +239,9 @@ const n = photos.length;
         const playing = mine && !a.paused;
         if (followBtn) {
           followBtn.hidden = !(playing || (mine && !following));
-          followBtn.setAttribute("aria-pressed", String(following));
-          followBtn.querySelector("[data-follow-label]")!.textContent = following ? "Photos follow the audio" : "Follow the audio";
-          followBtn.setAttribute("aria-label", following ? "Photos follow the audio. Select to stop." : "Let the photos follow the audio");
+          // The visible label is the accessible name: no aria-label.
+          followBtn.dataset.state = following ? "playing" : "paused";
+          followBtn.querySelector("[data-follow-label]")!.textContent = following ? "Pause slideshow" : "Play slideshow";
         }
         if (vFollow) vFollow.hidden = !mine;
         if (following && playing && a.duration && !viewer.open) {
@@ -304,7 +305,7 @@ const n = photos.length;
       viewer.querySelector("[data-viewer-toggle]")!.addEventListener("click", () => {
         document.querySelector<HTMLButtonElement>("[data-player] [data-toggle]")?.click();
       });
-      // "Follow audio": back to the page, with the photos in step again.
+      // "Resume slideshow": back to the page, with the photos in step again.
       vFollow?.addEventListener("click", () => { following = true; viewer.close(); });
       viewer.addEventListener("close", () => {
         resets.forEach((f) => f());
@@ -347,9 +348,9 @@ const n = photos.length;
   }
   .follow[hidden] { display: none; }
   .follow svg { width: 14px; height: 14px; }
-  .follow .i-play, .follow[aria-pressed="false"] .i-pause { display: none; }
-  .follow[aria-pressed="false"] .i-play { display: block; }
-  /* With the follow button showing, the dots move to the right of it. */
+  .follow .i-play, .follow[data-state="paused"] .i-pause { display: none; }
+  .follow[data-state="paused"] .i-play { display: block; }
+  /* With the slideshow button showing, the dots move to the right of it. */
   .stage:has(.follow:not([hidden])) .dots { left: auto; right: var(--space-2); transform: none; bottom: 18px; }
   .on-photo svg, .arrow svg { width: 22px; height: 22px; }
   .arrow { top: 50%; transform: translateY(-50%); }
@@ -402,16 +403,16 @@ const n = photos.length;
   @media (hover: hover) and (pointer: fine) { .v-hint { display: none; } }
   .v-prev { left: var(--space-3); }
   .v-next { right: var(--space-3); }
-  .v-audio { display: flex; align-items: center; gap: var(--space-3); margin: 0 var(--space-3) var(--space-3); padding: var(--space-3) 14px; border-radius: 14px; background: var(--color-viewer-raised); }
+  .v-audio { display: flex; align-items: center; gap: 10px; margin: 0 var(--space-2) var(--space-3); padding: var(--space-3) 12px; border-radius: 14px; background: var(--color-viewer-raised); }
   .v-audio[hidden] { display: none; }
-  .v-toggle { flex: none; width: 48px; height: 48px; display: grid; place-items: center; border: 0; border-radius: 50%; background: var(--white); color: var(--color-text); cursor: pointer; }
+  .v-toggle { flex: none; width: 44px; height: 44px; display: grid; place-items: center; border: 0; border-radius: 50%; background: var(--white); color: var(--color-text); cursor: pointer; }
   .v-toggle svg { width: 20px; height: 20px; }
   .v-toggle .i-play, [data-state="play"] .v-toggle .i-pause { display: none; }
   [data-state="play"] .v-toggle .i-play { display: block; }
   .v-audio-text { margin: 0; display: grid; font-size: 13px; color: var(--color-on-viewer-muted); }
-  .v-audio-text { flex: 1; }
-  .v-audio-text strong { font-size: var(--text-sm); color: var(--color-on-viewer); }
-  .v-follow { flex: none; min-height: var(--tap-target); padding: 0 14px; border: 0; border-radius: var(--radius-pill); background: var(--color-primary); color: var(--color-text-inverse); font: inherit; font-size: 13px; font-weight: var(--weight-medium); cursor: pointer; }
+  .v-audio-text { flex: 1; min-width: 0; line-height: 1.35; }
+  .v-audio-text strong { font-size: 14px; color: var(--color-on-viewer); }
+  .v-follow { flex: none; min-height: var(--tap-target); padding: 0 12px; border: 0; border-radius: var(--radius-pill); background: var(--color-primary); color: var(--color-text-inverse); font: inherit; font-size: 13px; font-weight: var(--weight-medium); cursor: pointer; }
   .v-follow:hover { background: var(--color-primary-hover); }
   .v-follow[hidden] { display: none; }
 </style>
