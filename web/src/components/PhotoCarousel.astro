@@ -7,7 +7,11 @@
 // The button on the photo (or a click on it) opens the full-screen viewer:
 // whole photos on a dark screen, "N of M", caption and credit, and a small
 // audio bar while the tour audio is loaded. Escape or the close button closes
-// it. See "Photo frame" and "Mobile: photos and narration" in web/DESIGN.md.
+// it. While this page's audio plays, the photos advance with it at even
+// intervals; any touch on the photos stops that, and "Photos follow the
+// audio" (on the photo) or "Follow audio" (full screen) turns it back on.
+// Full screen has pinch to zoom (and double-tap or double-click).
+// See "Photo frame" and "Mobile: photos and narration" in web/DESIGN.md.
 import { Image } from "astro:assets";
 
 interface Photo {
@@ -45,6 +49,13 @@ const n = photos.length;
       <button type="button" class="on-photo full" data-open-viewer aria-label="View photos full screen" hidden>
         <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 9V4h5M20 9V4h-5M4 15v5h5M20 15v5h-5" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" /></svg>
       </button>
+      {many && (
+        <button type="button" class="on-photo follow" data-follow aria-pressed="true" hidden>
+          <svg class="i-pause" viewBox="0 0 24 24" aria-hidden="true"><path d="M7 5h3.5v14H7zM13.5 5H17v14h-3.5z" fill="currentColor" /></svg>
+          <svg class="i-play" viewBox="0 0 24 24" aria-hidden="true"><path d="M8 5.5v13l10.5-6.5z" fill="currentColor" /></svg>
+          <span data-follow-label>Photos follow the audio</span>
+        </button>
+      )}
       {many && (
         <>
           <button type="button" class="arrow prev" data-prev aria-label="Previous photo">
@@ -104,23 +115,28 @@ const n = photos.length;
           <svg class="i-pause" viewBox="0 0 24 24" aria-hidden="true"><path d="M7 5h3.5v14H7zM13.5 5H17v14h-3.5z" fill="currentColor" /></svg>
         </button>
         <p class="v-audio-text"><strong data-viewer-status>Audio keeps playing</strong><span>Photos wait while you look</span></p>
+        {many && <button type="button" class="v-follow" data-viewer-follow hidden>Follow audio</button>}
       </div>
     </dialog>
   </section>
 )}
 
 <script>
-  // One handler set for the whole site; carousels are found again on each page.
+  // One set of document listeners for the whole site; carousels are found
+  // again on each page (the audio player itself persists across pages).
   const audio = () => document.querySelector<HTMLAudioElement>("[data-audio]");
   const playerShown = () => {
     const p = document.querySelector<HTMLElement>("[data-player]");
     return !!p && !p.hidden;
   };
+  const smooth = () => !matchMedia("(prefers-reduced-motion: reduce)").matches;
   const at = (track: HTMLElement) => Math.round(track.scrollLeft / Math.max(1, track.clientWidth));
-  const goTo = (track: HTMLElement, i: number, smooth = true) => {
+  const goTo = (track: HTMLElement, i: number, animate = true) => {
     const count = track.children.length;
-    track.scrollTo({ left: Math.max(0, Math.min(count - 1, i)) * track.clientWidth, behavior: smooth ? "smooth" : "instant" });
+    track.scrollTo({ left: Math.max(0, Math.min(count - 1, i)) * track.clientWidth, behavior: animate && smooth() ? "smooth" : "instant" });
   };
+  // Every carousel on the page registers an update; audio events call them.
+  let updaters: (() => void)[] = [];
 
   function syncViewerAudio(v: HTMLElement) {
     const box = v.querySelector<HTMLElement>("[data-viewer-audio]");
@@ -133,18 +149,70 @@ const n = photos.length;
     v.querySelector("[data-viewer-status]")!.textContent = playing ? "Audio keeps playing" : "Audio paused";
   }
 
+  // Pinch to zoom (and double-tap / double-click) on a full-screen photo.
+  // Zoomed in, one finger or the mouse moves the photo instead of swiping.
+  function zoomable(img: HTMLImageElement, vTrack: HTMLElement) {
+    let scale = 1, x = 0, y = 0;
+    const pts = new Map<number, { x: number; y: number }>();
+    let start: { d: number; scale: number } | null = null;
+    let lastTap = 0;
+    const apply = () => {
+      const r = img.getBoundingClientRect();
+      const maxX = ((scale - 1) * r.width) / scale / 2, maxY = ((scale - 1) * r.height) / scale / 2;
+      x = Math.max(-maxX, Math.min(maxX, x)); y = Math.max(-maxY, Math.min(maxY, y));
+      img.style.transform = scale === 1 ? "" : `scale(${scale}) translate(${x}px, ${y}px)`;
+      img.style.touchAction = scale > 1 ? "none" : "";
+      vTrack.style.overflowX = scale > 1 ? "hidden" : "";
+      img.classList.toggle("zoomed", scale > 1);
+    };
+    const set = (s: number) => { scale = Math.max(1, Math.min(4, s)); if (scale === 1) { x = 0; y = 0; } apply(); };
+    const dist = () => { const [a, b] = [...pts.values()]; return Math.hypot(a.x - b.x, a.y - b.y); };
+    img.addEventListener("pointerdown", (e) => {
+      pts.set(e.pointerId, { x: e.clientX, y: e.clientY });
+      if (pts.size === 2) start = { d: dist(), scale };
+      if (e.pointerType !== "mouse") {
+        const now = Date.now();
+        if (pts.size === 1 && now - lastTap < 300) set(scale > 1 ? 1 : 2.5);
+        lastTap = now;
+      }
+    });
+    img.addEventListener("pointermove", (e) => {
+      const p = pts.get(e.pointerId);
+      if (!p) return;
+      if (pts.size === 2 && start) {
+        pts.set(e.pointerId, { x: e.clientX, y: e.clientY });
+        set((start.scale * dist()) / start.d);
+      } else if (pts.size === 1 && scale > 1) {
+        x += (e.clientX - p.x) / scale; y += (e.clientY - p.y) / scale;
+        pts.set(e.pointerId, { x: e.clientX, y: e.clientY });
+        apply();
+      }
+    });
+    const end = (e: PointerEvent) => { pts.delete(e.pointerId); if (pts.size < 2) start = null; };
+    img.addEventListener("pointerup", end);
+    img.addEventListener("pointercancel", end);
+    img.addEventListener("dblclick", () => set(scale > 1 ? 1 : 2.5));
+    img.addEventListener("dragstart", (e) => e.preventDefault());
+    return () => set(1);
+  }
+
   document.addEventListener("astro:page-load", () => {
+    updaters = [];
+    // This page's own track, if it has one (the Listen card).
+    const pageSrc = document.querySelector<HTMLElement>("[data-listen]")?.dataset.src;
     for (const c of document.querySelectorAll<HTMLElement>("[data-carousel]")) {
       const track = c.querySelector<HTMLElement>("[data-track]")!;
       const dots = [...c.querySelectorAll<HTMLElement>(".dot")];
       const captions = [...c.querySelectorAll<HTMLElement>("[data-caption]")];
       const prev = c.querySelector<HTMLButtonElement>("[data-prev]");
       const next = c.querySelector<HTMLButtonElement>("[data-next]");
+      const followBtn = c.querySelector<HTMLButtonElement>("[data-follow]");
       const viewer = c.querySelector<HTMLDialogElement>("[data-viewer]")!;
       const vTrack = viewer.querySelector<HTMLElement>("[data-viewer-track]")!;
       const vCount = viewer.querySelector<HTMLElement>("[data-viewer-count]")!;
       const vPrev = viewer.querySelector<HTMLButtonElement>("[data-viewer-prev]");
       const vNext = viewer.querySelector<HTMLButtonElement>("[data-viewer-next]");
+      const vFollow = viewer.querySelector<HTMLButtonElement>("[data-viewer-follow]");
       const count = captions.length;
       c.querySelector<HTMLElement>(".full")!.hidden = false;
 
@@ -157,25 +225,61 @@ const n = photos.length;
         dots.forEach((d, j) => d.classList.toggle("on", j === i));
         captions.forEach((p, j) => (p.hidden = j !== i));
       };
-      prev?.addEventListener("click", () => goTo(track, at(track) - 1));
-      next?.addEventListener("click", () => goTo(track, at(track) + 1));
+
+      // Photos follow the audio: even intervals across this page's track.
+      let following = true;
+      const ours = () => {
+        const a = audio();
+        return !!a && !!pageSrc && !!a.currentSrc && decodeURI(a.currentSrc).endsWith(pageSrc);
+      };
+      const update = () => {
+        const a = audio()!;
+        const mine = count > 1 && ours();
+        const playing = mine && !a.paused;
+        if (followBtn) {
+          followBtn.hidden = !(playing || (mine && !following));
+          followBtn.setAttribute("aria-pressed", String(following));
+          followBtn.querySelector("[data-follow-label]")!.textContent = following ? "Photos follow the audio" : "Follow the audio";
+          followBtn.setAttribute("aria-label", following ? "Photos follow the audio. Select to stop." : "Let the photos follow the audio");
+        }
+        if (vFollow) vFollow.hidden = !mine;
+        if (following && playing && a.duration && !viewer.open) {
+          const i = Math.min(count - 1, Math.floor((a.currentTime / a.duration) * count));
+          if (i !== at(track)) goTo(track, i);
+        }
+      };
+      updaters.push(update);
+      const stopFollowing = () => { if (following) { following = false; update(); } };
+      // Any touch on the photos stops it. The audio keeps playing.
+      for (const ev of ["pointerdown", "wheel"]) track.addEventListener(ev, stopFollowing, { passive: true });
+      followBtn?.addEventListener("click", () => { following = !following; update(); });
+      // Pressing play on this page's Listen card starts following again.
+      document.querySelector("[data-listen] [data-play]")?.addEventListener("click", () => { following = true; setTimeout(update, 0); });
+
+      prev?.addEventListener("click", () => { stopFollowing(); goTo(track, at(track) - 1); });
+      next?.addEventListener("click", () => { stopFollowing(); goTo(track, at(track) + 1); });
       track.addEventListener("scroll", sync, { passive: true });
       track.addEventListener("keydown", (e) => {
-        if (e.key === "ArrowRight") { goTo(track, at(track) + 1); e.preventDefault(); }
-        if (e.key === "ArrowLeft") { goTo(track, at(track) - 1); e.preventDefault(); }
+        if (e.key === "ArrowRight") { stopFollowing(); goTo(track, at(track) + 1); e.preventDefault(); }
+        if (e.key === "ArrowLeft") { stopFollowing(); goTo(track, at(track) - 1); e.preventDefault(); }
       });
       sync();
+      update();
 
       // Full screen.
+      const resets = [...vTrack.querySelectorAll<HTMLImageElement>(".v-frame img")].map((img) => zoomable(img, vTrack));
+      let vShown = -1;
       const vSync = () => {
         const i = at(vTrack);
         vCount.textContent = `${i + 1} of ${count}`;
         if (vPrev && vNext) { vPrev.disabled = i <= 0; vNext.disabled = i >= count - 1; }
+        if (i !== vShown) { resets.forEach((f) => f()); vShown = i; }
       };
       let opener: HTMLElement | null = null;
       for (const o of c.querySelectorAll<HTMLElement>("[data-open-viewer]")) {
         o.addEventListener("click", () => {
           opener = o.tagName === "BUTTON" ? o : track;
+          stopFollowing();
           const i = at(track);
           viewer.showModal();
           goTo(vTrack, i, false);
@@ -200,17 +304,22 @@ const n = photos.length;
       viewer.querySelector("[data-viewer-toggle]")!.addEventListener("click", () => {
         document.querySelector<HTMLButtonElement>("[data-player] [data-toggle]")?.click();
       });
+      // "Follow audio": back to the page, with the photos in step again.
+      vFollow?.addEventListener("click", () => { following = true; viewer.close(); });
       viewer.addEventListener("close", () => {
+        resets.forEach((f) => f());
         goTo(track, at(vTrack), false);
         sync();
+        update();
         opener?.focus();
       });
     }
   });
-  // Keep the viewer's audio bar in step with the site-wide player.
-  for (const ev of ["play", "pause", "ended"]) {
+  // Keep the photos and the viewer's audio bar in step with the site-wide player.
+  for (const ev of ["play", "pause", "ended", "timeupdate", "loadedmetadata"]) {
     document.addEventListener(ev, () => {
-      for (const v of document.querySelectorAll<HTMLElement>("[data-viewer][open]")) syncViewerAudio(v);
+      updaters.forEach((u) => u());
+      if (ev !== "timeupdate") for (const v of document.querySelectorAll<HTMLElement>("[data-viewer][open]")) syncViewerAudio(v);
     }, true);
   }
 </script>
@@ -231,6 +340,17 @@ const n = photos.length;
     border: 0; border-radius: 50%; cursor: pointer; background: rgba(38, 43, 49, 0.8); color: var(--color-on-viewer);
   }
   .on-photo { top: var(--space-2); right: var(--space-2); }
+  .follow {
+    top: auto; right: auto; left: var(--space-2); bottom: var(--space-2); width: auto; gap: 6px; padding: 0 14px;
+    border-radius: var(--radius-pill); background: rgba(38, 43, 49, 0.85); font: inherit; font-size: 13px; font-weight: var(--weight-medium);
+    display: inline-flex; align-items: center;
+  }
+  .follow[hidden] { display: none; }
+  .follow svg { width: 14px; height: 14px; }
+  .follow .i-play, .follow[aria-pressed="false"] .i-pause { display: none; }
+  .follow[aria-pressed="false"] .i-play { display: block; }
+  /* With the follow button showing, the dots move to the right of it. */
+  .stage:has(.follow:not([hidden])) .dots { left: auto; right: var(--space-2); transform: none; bottom: 18px; }
   .on-photo svg, .arrow svg { width: 22px; height: 22px; }
   .arrow { top: 50%; transform: translateY(-50%); }
   .arrow:disabled { opacity: 0; pointer-events: none; }
@@ -271,7 +391,9 @@ const n = photos.length;
   .v-track::-webkit-scrollbar { display: none; }
   .v-track li { flex: 0 0 100%; scroll-snap-align: center; display: flex; flex-direction: column; justify-content: center; gap: var(--space-4); }
   .v-frame { position: relative; width: 100%; max-height: 70dvh; aspect-ratio: var(--photo-ratio); }
-  .v-frame :global(img) { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: contain; }
+  .v-frame { overflow: hidden; }
+  .v-frame :global(img) { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: contain; touch-action: pan-x; transform-origin: center; cursor: zoom-in; user-select: none; }
+  .v-frame :global(img.zoomed) { cursor: grab; }
   .v-caption, .v-hint { margin: 0 auto; padding: 0 20px; width: 100%; max-width: var(--measure-prose); box-sizing: border-box; }
   .v-caption { font-size: 15px; line-height: 1.5; }
   .v-credit, .v-hint { color: var(--color-on-viewer-muted); }
@@ -287,5 +409,9 @@ const n = photos.length;
   .v-toggle .i-play, [data-state="play"] .v-toggle .i-pause { display: none; }
   [data-state="play"] .v-toggle .i-play { display: block; }
   .v-audio-text { margin: 0; display: grid; font-size: 13px; color: var(--color-on-viewer-muted); }
+  .v-audio-text { flex: 1; }
   .v-audio-text strong { font-size: var(--text-sm); color: var(--color-on-viewer); }
+  .v-follow { flex: none; min-height: var(--tap-target); padding: 0 14px; border: 0; border-radius: var(--radius-pill); background: var(--color-primary); color: var(--color-text-inverse); font: inherit; font-size: 13px; font-weight: var(--weight-medium); cursor: pointer; }
+  .v-follow:hover { background: var(--color-primary-hover); }
+  .v-follow[hidden] { display: none; }
 </style>

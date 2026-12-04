@@ -150,11 +150,14 @@ The stop-page layout, with three differences:
   they advance at even intervals across the clip. This is provisional and will
   be judged on the phone test; the fallback is no auto-advance, manual swipe
   only.
-- The "Photos follow the audio" button on the photo pauses that.
+- The "Photos follow the audio" button on the photo (shown while this page's
+  audio plays) pauses that. Once paused it reads "Follow the audio" and turns
+  it back on. Pressing play on the page's audio card also turns it back on.
 - Any touch on the photos (a swipe, or opening full screen) stops the
   auto-advance. The audio keeps playing.
 - **Full screen:** near-black background; a close button and "N of M" at the
-  top; the photo (whole, never cropped) with pinch to zoom and swipe; caption and
+  top; the photo (whole, never cropped) with pinch to zoom (or double-tap /
+  double-click) and swipe; caption and
   credit; the hint "Pinch to zoom. Swipe for the next photo."; and at the
   bottom a dark bar with a pause button, "Audio keeps playing / Photos wait
   while you look", and a terracotta "Follow audio" button that rejoins.
