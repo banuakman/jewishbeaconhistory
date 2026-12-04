@@ -79,7 +79,9 @@ colour so the site and the postcard belong together.
 ### Mobile: photos and narration
 
 - While the audio plays, photos may advance with it. With no per-photo timings,
-  they advance at even intervals across the clip.
+  they advance at even intervals across the clip. This is provisional and will
+  be judged on the phone test; the fallback is no auto-advance, manual swipe
+  only.
 - A small control on the photo, "Photos follow the audio", pauses that.
 - Any touch on the photos (a swipe, or opening full screen) stops the
   auto-advance. The audio keeps playing.
