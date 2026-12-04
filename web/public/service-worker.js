@@ -10,7 +10,7 @@ self.addEventListener("install", () => self.skipWaiting());
 self.addEventListener("activate", (event) => {
   event.waitUntil(
     (async () => {
-      const keep = new Set(["tour-offline", "photos", "map-tiles"]);
+      const keep = new Set(["tour-offline", "photos", "map-tiles-v2"]);
       for (const name of await caches.keys()) {
         // The old app's caches: Workbox precache and runtime caches, and "images".
         if (!keep.has(name) && (name.startsWith("workbox-") || name === "images")) await caches.delete(name);

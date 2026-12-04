@@ -33,7 +33,7 @@ const n = photos.length;
     <div class="stage">
       <ul class="track" tabindex="0" data-track aria-label={many ? `${n} photos. Swipe or use the arrow keys.` : undefined}>
         {photos.map((p, i) => (
-          <li aria-roledescription="slide" aria-label={`${i + 1} of ${n}`}>
+          <li aria-roledescription="slide" aria-label={`Photo ${i + 1} of ${n}`} tabindex="-1">
             <Image
               src={p.src}
               alt={p.alt ?? ""}
@@ -72,24 +72,27 @@ const n = photos.length;
     </div>
     <div class="captions" aria-live="polite">
       {photos.map((p, i) => (
-        <p class="caption" data-caption hidden={i !== 0}>
-          {p.caption}{p.credit && <> <span class="credit">{p.credit}</span></>}
-          {many && <span class="count"> · {i + 1} of {n}</span>}
-        </p>
+        <div class="caption-row" data-caption hidden={i !== 0}>
+          <p class="caption">{p.caption}{p.credit && <> <span class="credit">{p.credit}</span></>}</p>
+          {/* Phone: dots show the position, so this is for screen readers only. */}
+          {many && <p class="count"><span class="visually-hidden">Photo </span>{i + 1} of {n}</p>}
+        </div>
       ))}
     </div>
 
     <dialog class="viewer on-chrome" aria-label={`Photos: ${label}`} data-viewer>
       <div class="v-head">
+        <span class="v-spacer"></span>
+        <p class="v-count" data-viewer-count>1 of {n}</p>
+        {/* Phone: top right of the screen. Desktop: top right of the photo. */}
         <button type="button" class="v-close" data-viewer-close aria-label="Close photo">
           <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 6l12 12M18 6 6 18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" /></svg>
+          <span class="v-close-label" aria-hidden="true">Close</span>
         </button>
-        <p class="v-count" data-viewer-count>1 of {n}</p>
-        <span class="v-spacer"></span>
       </div>
       <ul class="v-track" tabindex="0" data-viewer-track>
         {photos.map((p, i) => (
-          <li data-viewer-slide>
+          <li data-viewer-slide style={`--r: ${p.src.width} / ${p.src.height}`}>
             <div class="v-frame">
               {/* Full screen always loads the largest size we have, so zooming stays sharp. */}
               <Image src={p.src} alt={p.alt ?? ""} widths={[p.src.width]} sizes={`${p.src.width}px`} loading="lazy" />
@@ -271,16 +274,33 @@ const n = photos.length;
       // Full screen.
       const resets = [...vTrack.querySelectorAll<HTMLImageElement>(".v-frame img")].map((img) => zoomable(img, vTrack));
       let vShown = -1;
+      // Desktop: the close button sits on the photo's top-right corner and the
+      // arrows on its left and right edges, wherever the photo ends up.
+      const desk = matchMedia("(min-width: 64rem)");
+      const place = () => {
+        if (!viewer.open) return;
+        const slide = vTrack.querySelectorAll<HTMLElement>("[data-viewer-slide]")[at(vTrack)];
+        const frame = slide?.querySelector<HTMLElement>(".v-frame");
+        if (!slide || !frame || !desk.matches) {
+          for (const k of ["--ph-left", "--ph-right", "--ph-top", "--ph-mid"]) viewer.style.removeProperty(k);
+          return;
+        }
+        const f = frame.getBoundingClientRect(), sl = slide.getBoundingClientRect();
+        viewer.style.setProperty("--ph-left", `${f.left - sl.left}px`);
+        viewer.style.setProperty("--ph-right", `${f.right - sl.left}px`);
+        viewer.style.setProperty("--ph-top", `${f.top}px`);
+        viewer.style.setProperty("--ph-mid", `${f.top + f.height / 2}px`);
+      };
+      window.addEventListener("resize", place);
       const vSync = () => {
+        place();
         const i = at(vTrack);
         vCount.textContent = `${i + 1} of ${count}`;
         if (vPrev && vNext) { vPrev.disabled = i <= 0; vNext.disabled = i >= count - 1; }
         if (i !== vShown) { resets.forEach((f) => f()); vShown = i; }
       };
-      let opener: HTMLElement | null = null;
       for (const o of c.querySelectorAll<HTMLElement>("[data-open-viewer]")) {
         o.addEventListener("click", () => {
-          opener = o.tagName === "BUTTON" ? o : track;
           stopFollowing();
           const i = at(track);
           viewer.showModal();
@@ -298,10 +318,11 @@ const n = photos.length;
       vPrev?.addEventListener("click", () => goTo(vTrack, at(vTrack) - 1));
       vNext?.addEventListener("click", () => goTo(vTrack, at(vTrack) + 1));
       viewer.querySelector("[data-viewer-close]")!.addEventListener("click", () => viewer.close());
-      // On a computer, a click beside the photo closes it too.
+      // On a computer, a click on the dark margin around the photo closes it.
+      // A click on the photo itself is for zoom.
       viewer.addEventListener("click", (e) => {
         const t = e.target as Element;
-        if (matchMedia("(hover: hover)").matches && (t === viewer || t.matches("[data-viewer-slide], .v-frame"))) viewer.close();
+        if (matchMedia("(hover: hover)").matches && (t === viewer || t.matches("[data-viewer-slide], [data-viewer-track], .v-head, .v-spacer"))) viewer.close();
       });
       viewer.querySelector("[data-viewer-toggle]")!.addEventListener("click", () => {
         document.querySelector<HTMLButtonElement>("[data-player] [data-toggle]")?.click();
@@ -310,10 +331,14 @@ const n = photos.length;
       vFollow?.addEventListener("click", () => { following = true; viewer.close(); });
       viewer.addEventListener("close", () => {
         resets.forEach((f) => f());
-        goTo(track, at(vTrack), false);
+        // Back on the page: the strip shows the photo that was showing when the
+        // view closed, and focus goes to that photo.
+        // (The last photo shown: a closed view no longer keeps its scroll position.)
+        const i = Math.max(0, vShown);
+        goTo(track, i, false);
         sync();
         update();
-        opener?.focus();
+        (track.children[i] as HTMLElement | undefined)?.focus({ preventScroll: true });
       });
     }
   });
@@ -335,6 +360,7 @@ const n = photos.length;
   }
   .track::-webkit-scrollbar { display: none; }
   .track li { flex: 0 0 100%; scroll-snap-align: center; aspect-ratio: var(--photo-ratio); position: relative; }
+  .track li:focus-visible { outline-offset: -3px; }
   .track :global(img) { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: contain; cursor: zoom-in; }
 
   .on-photo, .arrow {
@@ -367,18 +393,24 @@ const n = photos.length;
   .dot { width: 7px; height: 7px; border-radius: 50%; background: rgba(255, 255, 255, 0.55); }
   .dot.on { background: var(--white); }
   .captions { padding: 10px var(--space-4) 0; }
-  .caption { margin: 0; font-size: var(--text-sm); line-height: 1.45; }
+  .caption-row { display: flex; flex-wrap: wrap; align-items: baseline; justify-content: space-between; gap: 2px 16px; }
+  .caption-row[hidden] { display: none; }
+  .caption { flex: 1 1 18rem; margin: 0; font-size: var(--text-sm); line-height: 1.45; text-wrap: pretty; }
   .credit { color: var(--color-text-muted); font-style: italic; }
   /* Phones swipe; arrows only on wider screens with a mouse. */
   @media (max-width: 47.99rem), (hover: none) { .arrow { display: none; } }
-  .count { display: none; color: var(--color-text-muted); }
+  /* "N of M" is its own element, never part of the caption's last line. */
+  /* Phone: read out ("Photo 1 of 6") but not shown; the dots show it. */
+  .count { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }
+  .captions { position: relative; }
+  .count { flex: none; margin: 0 0 0 auto; font-size: var(--text-sm); white-space: nowrap; font-variant-numeric: tabular-nums; color: var(--color-text-muted); }
   /* Desktop: white round arrows, "N of M" after the caption instead of dots. */
   @media (min-width: 64rem) {
     .carousel { margin: 0; }
     .stage { border-radius: 12px; overflow: hidden; }
     .captions { padding-inline: 0; }
     .caption { font-size: 14px; }
-    .count { display: inline; }
+    .count { position: static; width: auto; height: auto; overflow: visible; clip: auto; font-size: 14px; }
     .dots { display: none; }
     .arrow { width: 44px; height: 44px; background: rgba(255, 255, 255, 0.92); color: var(--color-chrome); }
     .arrow:hover { background: var(--white); color: var(--color-chrome); }
@@ -395,8 +427,9 @@ const n = photos.length;
   .viewer[open] { display: flex; }
   .viewer::backdrop { background: var(--color-viewer); }
   .v-head { display: flex; align-items: center; justify-content: space-between; padding: var(--space-2); }
-  .v-close { width: var(--tap-target); height: var(--tap-target); display: grid; place-items: center; border: 0; border-radius: 50%; background: none; color: inherit; cursor: pointer; }
-  .v-close svg { width: 22px; height: 22px; }
+  .v-close { width: var(--tap-target); height: var(--tap-target); display: inline-flex; align-items: center; justify-content: center; gap: 6px; border: 0; border-radius: 50%; background: none; color: inherit; font: inherit; cursor: pointer; }
+  .v-close svg { flex: none; width: 22px; height: 22px; }
+  .v-close-label { display: none; }
   .v-count { margin: 0; font-size: var(--text-sm); font-variant-numeric: tabular-nums; }
   .v-spacer { width: var(--tap-target); }
   .v-track {
@@ -410,13 +443,32 @@ const n = photos.length;
   .v-frame :global(img) { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: contain; touch-action: pan-x; transform-origin: center; cursor: zoom-in; user-select: none; }
   .v-frame :global(img.zoomed) { cursor: grab; }
   .v-caption, .v-hint { margin: 0 auto; padding: 0 20px; width: 100%; max-width: var(--measure-prose); box-sizing: border-box; }
-  .v-caption { font-size: 15px; line-height: 1.5; }
+  .v-caption { font-size: 15px; line-height: 1.5; text-wrap: pretty; }
   .v-credit, .v-hint { color: var(--color-on-viewer-muted); }
   .v-credit { font-style: italic; }
   .v-hint { font-size: 13px; }
   @media (hover: hover) and (pointer: fine) { .v-hint { display: none; } }
   .v-prev { left: var(--space-3); }
   .v-next { right: var(--space-3); }
+  /* Desktop: the photo keeps a dark margin all round (a click there closes
+     it); "Close" with the X on the photo's top-right corner; the arrows on
+     its left and right edges. Positions come from place() in the script. */
+  @media (min-width: 64rem) {
+    .v-frame { width: min(calc(100% - 128px), calc(66dvh * (var(--r)))); max-height: none; aspect-ratio: var(--r); margin: 0 auto; flex: none; }
+    .v-close {
+      position: fixed; z-index: 2; top: calc(var(--ph-top, 64px) + 12px); left: calc(var(--ph-right, 100vw) - 12px); transform: translateX(-100%);
+      width: auto; height: 40px; padding: 0 14px 0 10px; border-radius: var(--radius-pill);
+      background: rgba(21, 24, 28, 0.78); font-size: 14px; font-weight: var(--weight-medium);
+    }
+    .v-close:hover { background: rgba(21, 24, 28, 0.92); }
+    .v-close svg { width: 18px; height: 18px; }
+    .v-close-label { display: inline; }
+    .v-head { justify-content: center; }
+    .v-head .v-spacer { display: none; }
+    .v-prev, .v-next { position: fixed; top: var(--ph-mid, 50%); }
+    .v-prev { left: calc(var(--ph-left, 0px) + 12px); }
+    .v-next { left: calc(var(--ph-right, 100vw) - 12px); right: auto; transform: translate(-100%, -50%); }
+  }
   .v-audio { display: flex; align-items: center; gap: 10px; margin: 0 var(--space-2) var(--space-3); padding: var(--space-3) 12px; border-radius: 14px; background: var(--color-viewer-raised); }
   .v-audio[hidden] { display: none; }
   .v-toggle { flex: none; width: 44px; height: 44px; display: grid; place-items: center; border: 0; border-radius: 50%; background: var(--white); color: var(--color-text); cursor: pointer; }

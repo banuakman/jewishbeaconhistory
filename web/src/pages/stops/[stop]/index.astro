@@ -59,11 +59,11 @@ const description = entry.body?.replace(/\s+/g, " ").trim().slice(0, 155);
       <BottomBar
         href={`/stops/${next.data.number}/`}
         kicker={`Next, about a ${walkMinutes(entry.data, next.data)} minute walk`}
-        deskKicker="Keep scrolling, or jump to"
+        deskKicker="Next stop"
         label={`Stop ${next.data.number}: ${next.data.title}`}
       />
     ) : (
-      <BottomBar href="/" kicker="That was the last stop" label="Back to the map" />
+      <BottomBar href="/" kicker="That was the last stop" label="Back to the tour map" />
     )}
   </SplitPage>
 </Base>

@@ -124,7 +124,7 @@ is corrected.
 7. **Slate next-stop bar:** a small uppercase line "Next, about a N minute
    walk" in light slate, the next stop's name in Inter 600, and a round white
    arrow button. The minutes are computed from the stops' coordinates.
-   On the last stop it leads back to the map.
+   On the last stop it reads "Back to the tour map" and leads home.
 8. Nothing below the bar: stop and business pages have no site footer.
 
 ### Mobile: business page
@@ -144,6 +144,18 @@ The stop-page layout, with three differences:
   neutral background (the dark ink color, as behind the photo on the canvas).
 - The same rule applies in full screen and on desktop.
 
+### Captions and line breaks
+
+- "N of M" is its own element, never part of the caption: on desktop it sits
+  at the right end of the caption row, and drops to its own line when the row
+  is too narrow. It never breaks inside ("1 of" / "6"). On a phone the dots
+  show the position instead, and "Photo 1 of 6" is still there for screen
+  readers (not shown), announced as the photo changes.
+- Captions, credits and body paragraphs use `text-wrap: pretty` (no lone word
+  on the last line); headings and the home page's one-line intro use
+  `text-wrap: balance`. Browsers without support wrap as usual; there is no
+  script fallback.
+
 ### Mobile: photos and narration
 
 - While the audio plays, photos may advance with it (the slideshow). With no
@@ -157,8 +169,8 @@ The stop-page layout, with three differences:
   on. The visible label is the button's accessible name.
 - Any touch on the photos (a swipe, or opening full screen) stops the
   auto-advance. The audio keeps playing.
-- **Full screen:** near-black background; a close button and "N of M" at the
-  top; the photo (whole, never cropped) with pinch to zoom (or double-tap /
+- **Full screen:** near-black background; "N of M" at the top center and the
+  close button (an X) at the top right of the screen; the photo (whole, never cropped) with pinch to zoom (or double-tap /
   double-click) and swipe; caption and
   credit; the hint "Pinch to zoom. Swipe for the next photo."; and at the
   bottom a dark bar with a pause button, "Audio keeps playing" with
@@ -218,8 +230,10 @@ follows when the visitor starts.
   clicking a number jumps to that stop ("Click a number to jump to that stop").
   The story scrolls on the right: "Stop N of 10", title, photo with previous /
   next arrows and "N of M" beside the caption and credit, a compact "Listen to
-  this stop" player, the text, the businesses at the stop, and "Keep
-  scrolling, or jump to Stop N+1".
+  this stop" player, the text, the businesses at the stop, and the next-stop
+  bar: the small label "Next stop" above "Stop N+1: title". Each stop is its
+  own page, so nothing loads as you scroll. On stop 10 the bar reads "Back to
+  the tour map" and goes to home.
   - The map shows the stops and the two partner organizations only, no pins for
     businesses.
   - The map view fits the route and the two partner pins with modest padding,
@@ -245,9 +259,18 @@ follows when the visitor starts.
   N". The map stays as it is, with the business's stop pin in terracotta (the
   current stop) and no pins for businesses. The business keeps its own URL.
 - **Photos:** clicking a photo opens it large on a dark overlay, whole and
-  never cropped, with its caption and credit, previous / next arrows and
-  "N of M". It closes with Escape, a close button, or a click outside the
-  photo, and focus returns to the photo that opened it.
+  never cropped, with its caption and credit and "N of M" at the top.
+  - A visible dark margin stays all round the photo. A click anywhere on that
+    margin closes the view. A click on the photo itself does not close it
+    (on stop, business and partner pages it zooms).
+  - The close button sits on the photo's top-right corner: a dark pill with
+    the X and the word "Close".
+  - Previous / next arrows sit on the photo's left and right edges.
+  - Escape also closes it. On closing, the page shows the photo that was
+    showing in the large view (even if the visitor moved to another one
+    there) and focus goes to that photo. In the archive, focus returns to the
+    thumbnail that opened it.
+  - The same on stop, business and partner pages and the photo archive.
 - **Photo archive:** every photo in a grid, opening large with caption and
   credit. Filter by stop and by business; the business list follows the
   chosen stop. In the grid each caption and credit shows in full, never
@@ -341,7 +364,7 @@ after the stop list on home.
 | `MiniPlayer` | The one audio player for the whole site, docked at the bottom. It survives page changes. |
 | `AudioGuide` | The play control on a page; plays through `MiniPlayer`. |
 | `OfflineDownload` | The save-the-tour card. |
-| `Gallery`, `TourMap`, `Header` | Page-level pieces, built from the above. |
+| `Gallery`, `TourMap`, `TopBar` | Page-level pieces, built from the above. |
 
 Plain CSS classes behind them (`.button`, `.stop-badge`, `.card`, `.notice`,
 `.progress`, `.link-list`) live in `src/styles/global.css`.
