@@ -58,6 +58,26 @@ const firstVisitNote = false;
     <link rel="icon" href="/favicon.svg" type="image/svg+xml" />
     <link rel="apple-touch-icon" href="/icons/apple-touch-icon.png" />
     {pwaInfo && <Fragment set:html={pwaInfo.webManifest.linkTag} />}
+    <!-- Google Analytics, on the real domain only: previews (workers.dev),
+         localhost and any other address load nothing from Google. The same
+         build is served everywhere, so the check runs in the browser. Page
+         changes inside the site are counted by GA's history-change tracking. -->
+    <script is:inline>
+      (function () {
+        var host = location.hostname;
+        if (host !== "www.jewishbeaconhistory.com" && host !== "jewishbeaconhistory.com") return;
+        if (window.gtag) return;
+        var id = "G-H18PWXNQ2D";
+        window.dataLayer = window.dataLayer || [];
+        window.gtag = function () { window.dataLayer.push(arguments); };
+        window.gtag("js", new Date());
+        window.gtag("config", id);
+        var s = document.createElement("script");
+        s.async = true;
+        s.src = "https://www.googletagmanager.com/gtag/js?id=" + id;
+        document.head.appendChild(s);
+      })();
+    </script>
     <!-- Page changes happen in place, so the audio player keeps playing. -->
     <ClientRouter />
   </head>

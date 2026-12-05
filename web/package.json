@@ -17,6 +17,7 @@
     "leaflet": "^1.9.4"
   },
   "devDependencies": {
+    "@astrojs/sitemap": "^3.7.7",
     "@babel/parser": "^8.1.5",
     "@vite-pwa/astro": "^2.0.5",
     "sharp": "^0.35.6"
