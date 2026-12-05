@@ -1,6 +1,8 @@
 import { defineConfig } from "astro/config";
 import { AstroPWAIntegration } from "@vite-pwa/astro";
+import sitemap from "@astrojs/sitemap";
 import offlineManifest from "./src/integrations/offline-manifest.mjs";
+import cloudflareRedirects from "./src/integrations/cloudflare-redirects.mjs";
 import legacyRedirects from "./src/data/redirects.json" with { type: "json" };
 
 // https://astro.build/config
@@ -11,6 +13,15 @@ export default defineConfig({
   redirects: legacyRedirects,
   integrations: [
     offlineManifest(),
+    // 301 redirects for the old addresses on Cloudflare (dist/_redirects).
+    cloudflareRedirects(legacyRedirects),
+    // sitemap-index.xml for search engines (listed in robots.txt). Leaves out
+    // the hidden style guide and the old addresses that only redirect.
+    sitemap({
+      filter: (page) =>
+        !page.includes("/styleguide/") &&
+        !Object.keys(legacyRedirects).some((from) => page === `https://www.jewishbeaconhistory.com${from}/`),
+    }),
     AstroPWAIntegration({
       registerType: "prompt",
       manifest: {
