@@ -20,8 +20,6 @@ In 2026 it was rebuilt:
 - Redesigned for two uses: listening and browsing photos on a phone while walking, and reading on a desktop with the map beside the story.
 - Old links from the 2022 site still work.
 
-The planning, design and build were done by Banu working with Claude: design decisions in a shared mockup, code in Claude Code, each change reviewed before it was merged.
-
 ## Run it locally
 
 ```bash
