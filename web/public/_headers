@@ -12,3 +12,8 @@
 # up the retiring version (public/service-worker.js).
 /service-worker.js
   Cache-Control: no-cache
+
+# Preview addresses (workers.dev, including per-commit previews) stay out of
+# search engines. The real domain gets no such header, so it is indexable.
+https://:name.:account.workers.dev/*
+  X-Robots-Tag: noindex
