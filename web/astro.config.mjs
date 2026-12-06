@@ -34,16 +34,16 @@ export default defineConfig({
         display: "standalone",
         theme_color: "#445265",
         background_color: "#f4efe6",
+        // "any" icons are the 2022 artwork as-is (full tree on the rounded
+        // navy square). The "maskable" ones put the same tree inside the
+        // middle 80% safe zone on solid navy, so circle and squircle masks
+        // never clip it. Never mark one file as both.
         icons: [
-          { src: "/icons/icon-192.png", sizes: "192x192", type: "image/png" },
-          { src: "/icons/icon-512.png", sizes: "512x512", type: "image/png" },
-          { src: "/icons/icon-1024.png", sizes: "1024x1024", type: "image/png" },
-          {
-            src: "/icons/icon-512-maskable.png",
-            sizes: "512x512",
-            type: "image/png",
-            purpose: "maskable",
-          },
+          { src: "/icons/icon-192.png", sizes: "192x192", type: "image/png", purpose: "any" },
+          { src: "/icons/icon-512.png", sizes: "512x512", type: "image/png", purpose: "any" },
+          { src: "/icons/icon-1024.png", sizes: "1024x1024", type: "image/png", purpose: "any" },
+          { src: "/icons/icon-192-maskable.png", sizes: "192x192", type: "image/png", purpose: "maskable" },
+          { src: "/icons/icon-512-maskable.png", sizes: "512x512", type: "image/png", purpose: "maskable" },
         ],
       },
       // Our own service worker (src/sw.ts) so photos and audio can be saved
