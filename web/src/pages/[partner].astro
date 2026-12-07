@@ -1,0 +1,40 @@
+---
+// A partner organization's page: the stop-page layout with the text shown
+// directly, and a bottom bar back to the stop it is listed at (or the map).
+// See "Partner pages" in web/DESIGN.md.
+import { getCollection, render } from "astro:content";
+import Base from "../layouts/Base.astro";
+import TopBar from "../components/TopBar.astro";
+import PhotoCarousel from "../components/PhotoCarousel.astro";
+import ListenRead from "../components/ListenRead.astro";
+import BottomBar from "../components/BottomBar.astro";
+import SplitPage from "../components/SplitPage.astro";
+
+export async function getStaticPaths() {
+  const stops = await getCollection("stops");
+  return (await getCollection("partners")).map((entry) => ({
+    params: { partner: entry.id },
+    props: { entry, stop: stops.find((s) => s.data.partners.includes(entry.id)) },
+  }));
+}
+const { entry, stop } = Astro.props;
+const { title, shortName, photos, audio } = entry.data;
+const { Content } = await render(entry);
+const page = entry.id as "beacon-hebrew-alliance" | "beacon-historical-society";
+---
+<Base title={title} footer={false}>
+  <TopBar slot="header" backHref="/" backLabel="Map" label={shortName} page={page} />
+  <SplitPage current={shortName}>
+    <PhotoCarousel photos={photos} label={title} />
+    <h1>{title}</h1>
+    <ListenRead file={audio} title={title} id="partner">
+      <Content />
+    </ListenRead>
+    {stop ? (
+      <BottomBar href={`/stops/${stop.data.number}/`} label={`Back to stop ${stop.data.number}`} />
+    ) : (
+      <BottomBar href="/" label="Back to the tour map" />
+    )}
+  </SplitPage>
+</Base>
+

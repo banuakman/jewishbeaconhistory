@@ -1,0 +1,19 @@
+# Cloudflare response headers.
+# Files in /_astro/ have a content hash in their name, so they never change.
+/_astro/*
+  Cache-Control: public, max-age=31536000, immutable
+
+# Always check for a new service worker, so updates reach visitors.
+/sw.js
+  Cache-Control: no-cache
+/offline-manifest.json
+  Cache-Control: no-cache
+# The 2022 app's service worker path: always fetched fresh so old phones pick
+# up the retiring version (public/service-worker.js).
+/service-worker.js
+  Cache-Control: no-cache
+
+# Preview addresses (workers.dev, including per-commit previews) stay out of
+# search engines. The real domain gets no such header, so it is indexable.
+https://:name.:account.workers.dev/*
+  X-Robots-Tag: noindex

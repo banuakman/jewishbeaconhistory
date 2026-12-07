@@ -1,0 +1,101 @@
+/*
+ * Design tokens: the single source for colors, type, spacing and shape.
+ * Components and pages use the role tokens (--color-text, --space-4 …),
+ * never raw hex values. See web/DESIGN.md for the rules.
+ */
+:root {
+  /* ---- Palette (raw values; use the role tokens below instead) ---- */
+  --paper: #f4efe6;          /* page background */
+  --cream: #fffdf8;          /* cards and raised surfaces */
+  --band: #e6ded0;           /* bands, inactive tab track */
+  --hairline: #ddd3c2;       /* borders and dividers */
+  --ink: #2a2520;            /* text */
+  --ink-muted: #6b6257;      /* secondary text (not on --band) */
+  --slate-600: #445265;      /* postcard slate: top bar, pins, route, next-stop bar */
+  --slate-700: #364251;      /* pressed / hover slate */
+  --slate-100: #d1d5cc;      /* light labels on slate */
+  --terracotta-600: #b4472b; /* play, primary buttons, current stop, progress */
+  --terracotta-700: #943a23; /* pressed / hover terracotta */
+  --location-blue: #1a73e8;  /* the visitor's location dot */
+  --map-ground: #ece5d8;     /* only if tiles are ever self-hosted or restyled */
+  --map-water: #c9d6d8;
+  --white: #ffffff;
+  --night: #15181c;          /* full-screen photo background */
+  --night-raised: #262b31;   /* panels and buttons on --night */
+  --night-muted: #c3c9d1;    /* secondary text on --night */
+
+  /* ---- Color roles ---- */
+  --color-page: var(--paper);
+  --color-surface: var(--cream);
+  --color-surface-sunken: var(--band);
+  --color-border: var(--hairline);
+  --color-text: var(--ink);
+  --color-text-muted: var(--ink-muted);
+  --color-text-inverse: var(--white);
+  --color-heading: var(--ink);
+  --color-link: var(--slate-600);
+  --color-link-hover: var(--terracotta-600);
+  --color-primary: var(--terracotta-600);
+  --color-primary-hover: var(--terracotta-700);
+  --color-primary-on-sunken: var(--terracotta-700); /* terracotta text on the band color */
+  --color-accent: var(--terracotta-600);
+  --color-accent-strong: var(--terracotta-600);
+  --color-chrome: var(--slate-600);           /* top bar, next-stop bar */
+  --color-chrome-hover: var(--slate-700);
+  --color-on-chrome: var(--white);
+  --color-on-chrome-muted: var(--slate-100);
+  --color-stop: var(--slate-600);             /* numbered pins and badges */
+  --color-stop-current: var(--terracotta-600); /* the stop you are on */
+  --color-route: var(--slate-600);
+  --color-partner: var(--slate-600);
+  --color-location: var(--location-blue);
+  --color-progress: var(--terracotta-600);
+  --color-focus: var(--location-blue);       /* on paper, cream and band */
+  --color-focus-on-chrome: var(--white);     /* on slate and terracotta surfaces */
+  --color-photo-backdrop: var(--ink);         /* behind a photo that doesn't fill its frame */
+  --color-viewer: var(--night);               /* full-screen photo */
+  --color-viewer-raised: var(--night-raised);
+  --color-on-viewer: var(--white);
+  --color-on-viewer-muted: var(--night-muted);
+  --photo-ratio: 2500 / 1370;                 /* the prepared shape of the tour's photos */
+
+  /* ---- Type ---- */
+  --font-serif: "Lora Variable", Lora, Georgia, serif;
+  --font-sans: Inter, system-ui, -apple-system, "Segoe UI", sans-serif;
+  --text-xs: 0.8rem;
+  --text-sm: 0.875rem;
+  --text-base: 1.0625rem;
+  --text-lg: 1.15rem;
+  --text-xl: 1.25rem;
+  --text-2xl: clamp(1.75rem, 4.5vw, 2.5rem);
+  --leading-tight: 1.2;
+  --leading-normal: 1.6;
+  --weight-regular: 400;
+  --weight-medium: 600; /* Inter 600 for buttons and labels */
+  --weight-heading: 600; /* Lora 600 */
+  --weight-bold: 700;
+
+  /* ---- Spacing (4px-based) ---- */
+  --space-1: 0.25rem;
+  --space-2: 0.5rem;
+  --space-3: 0.75rem;
+  --space-4: 1rem;
+  --space-5: 1.25rem;
+  --space-6: 1.5rem;
+  --space-7: 2rem;
+  --space-8: 3rem;
+
+  /* ---- Shape, depth, layout ---- */
+  --radius-sm: 6px;
+  --radius-md: 12px;
+  --radius-pill: 999px;
+  --shadow-sm: 0 1px 6px rgba(42, 37, 32, 0.18);
+  --shadow-lg: 0 10px 30px rgba(42, 37, 32, 0.14);
+  --tap-target: 44px;
+  --measure: 720px; /* the phone layout on wide screens, until the desktop layouts land */
+  --measure-prose: 68ch;
+  --z-map-controls: 500;
+  --z-header: 1100;
+  --z-player: 1500;
+  --z-toast: 2000;
+}

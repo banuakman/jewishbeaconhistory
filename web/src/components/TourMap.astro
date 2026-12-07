@@ -1,0 +1,226 @@
+---
+// Interactive map of the walk. Pins come straight from the content files,
+// so adding or moving a stop never means editing this component. Every pin is
+// slate; the stop you are on (focus) is terracotta. "My location" asks for
+// permission only when pressed; then the visitor's dot shows, the nearest
+// stop's pin turns terracotta, and a "tour:nearest" event tells the page.
+import { getCollection } from "astro:content";
+
+interface Props {
+  focus?: number; // stop number to center on (used on stop pages)
+  compact?: boolean;
+  home?: boolean; // 300px tall on a phone, the full panel height on desktop
+  split?: boolean; // the desktop split screen: fills its column, shows the whole walk
+  current?: string; // pin label to mark terracotta without zooming ("3", "BHA")
+}
+const { focus, compact = false, home = false, split = false, current } = Astro.props;
+
+const stops = (await getCollection("stops"))
+  .sort((a, b) => a.data.number - b.data.number)
+  .map((s) => ({
+    kind: "stop",
+    label: String(s.data.number),
+    title: `Stop ${s.data.number}: ${s.data.title}`,
+    href: `/stops/${s.data.number}/`,
+    lat: s.data.lat,
+    lng: s.data.lng,
+  }));
+const partners = (await getCollection("partners")).map((p) => ({
+  kind: "partner",
+  label: p.data.shortName,
+  title: p.data.title,
+  href: `/${p.id}/`,
+  lat: p.data.lat,
+  lng: p.data.lng,
+}));
+---
+<div class:list={["tour-map", { compact, home, split }]}>
+  <div
+    class="canvas"
+    data-tour-map
+    data-points={JSON.stringify([...stops, ...partners])}
+    data-focus={focus}
+    data-current={current}
+    role="region"
+    aria-label="Map of the tour stops along Main Street"
+  >
+  </div>
+  <button type="button" class="locate" data-locate>
+    <svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="4" fill="none" stroke="currentColor" stroke-width="2" /><path d="M12 2v4M12 18v4M2 12h4M18 12h4" stroke="currentColor" stroke-width="2" stroke-linecap="round" /></svg>
+    My location
+  </button>
+  <p class="locate-msg" role="status" data-locate-msg></p>
+</div>
+
+<script>
+  import L from "leaflet";
+  import "leaflet/dist/leaflet.css";
+  import { navigate } from "astro:transitions/client";
+
+  type Point = { kind: string; label: string; title: string; href: string; lat: number; lng: number };
+
+  // A map that isn't shown (the desktop split screen on a phone) is set up
+  // only once it appears, so phones never load its tiles.
+  function setupVisible() {
+  for (const el of document.querySelectorAll<HTMLElement>("[data-tour-map]:not([data-ready])")) {
+    if (!el.offsetParent) continue;
+    el.dataset.ready = "";
+    const points: Point[] = JSON.parse(el.dataset.points ?? "[]");
+    const focus = el.dataset.focus ?? el.dataset.current;
+    const zoomTo = el.dataset.focus;
+    const stops = points.filter((p) => p.kind === "stop");
+    // Fractional zoom lets the route fill the panel instead of snapping to
+    // the next whole zoom level, which can leave it at half the width.
+    const map = L.map(el, { scrollWheelZoom: false, zoomSnap: 0.25, zoomDelta: 0.5 });
+    const markers = new Map<string, L.Marker>();
+    const partnerMarkers: L.Marker[] = [];
+
+    L.tileLayer("https://tiles.stadiamaps.com/tiles/alidade_smooth/{z}/{x}/{y}{r}.png", {
+      maxZoom: 20,
+      // Request tiles with CORS so the service worker can see whether a tile
+      // loaded, and never keeps an error tile.
+      crossOrigin: true,
+      attribution:
+        '&copy; <a href="https://stadiamaps.com/">Stadia Maps</a> &copy; <a href="https://openmaptiles.org/">OpenMapTiles</a> &copy; <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a>',
+    }).addTo(map);
+
+    // the walking route, west to east
+    const routeColor = getComputedStyle(document.documentElement).getPropertyValue("--color-route").trim();
+    L.polyline(stops.map((s) => [s.lat, s.lng] as [number, number]), {
+      color: routeColor, weight: 3, opacity: 0.55, dashArray: "2 8", lineCap: "round", interactive: false,
+    }).addTo(map);
+
+    for (const p of points) {
+      const current = p.label === focus;
+      const marker = L.marker([p.lat, p.lng], {
+        title: p.title,
+        alt: p.title,
+        keyboard: true,
+        zIndexOffset: current ? 1000 : 0,
+        icon: L.divIcon({
+          className: `pin pin-${p.kind}${current ? " pin-current" : ""}`,
+          html: `<span>${p.label}</span>`,
+          iconSize: [34, 34],
+          iconAnchor: [17, 17],
+        }),
+      }).addTo(map);
+      if (p.kind === "stop") markers.set(p.label, marker);
+      else partnerMarkers.push(marker);
+      marker.on("click", () => navigate(p.href));
+      marker.on("keypress", (e: any) => {
+        if (e.originalEvent?.key === "Enter") navigate(p.href);
+      });
+    }
+
+    const focused = stops.find((s) => s.label === zoomTo);
+    if (focused) map.setView([focused.lat, focused.lng], 16);
+    // The route and the two partner pins, with room for the pins themselves and
+    // the controls along the edges.
+    else map.fitBounds(L.latLngBounds(points.map((p) => [p.lat, p.lng] as [number, number])), {
+      paddingTopLeft: [58, 56], paddingBottomRight: [24, 44],
+    });
+
+    // Pins that sit closer than a pin's width (4 and 5, and 7 to 9 on a
+    // phone) are nudged apart on screen so each number stays readable and
+    // tappable. Their place on the route doesn't change.
+    const all = [...markers.values(), ...partnerMarkers];
+    const declutter = () => {
+      const min = 38;
+      const pos = all.map((m) => map.latLngToLayerPoint(m.getLatLng()));
+      const off = all.map(() => L.point(0, 0));
+      for (let round = 0; round < 6; round++) {
+        for (let i = 0; i < all.length; i++)
+          for (let j = i + 1; j < all.length; j++) {
+            const a = pos[i].add(off[i]), b = pos[j].add(off[j]);
+            let d = b.subtract(a), len = Math.hypot(d.x, d.y);
+            if (len >= min) continue;
+            if (len < 0.01) { d = L.point(1, 0); len = 1; }
+            const push = d.multiplyBy((min - len) / len / 2);
+            off[i] = off[i].subtract(push);
+            off[j] = off[j].add(push);
+          }
+      }
+      all.forEach((m, i) => {
+        const span = m.getElement()?.querySelector<HTMLElement>("span");
+        if (span) span.style.translate = `${off[i].x.toFixed(1)}px ${off[i].y.toFixed(1)}px`;
+      });
+    };
+    declutter();
+    map.on("zoomend", declutter);
+
+    // Location is only requested when the visitor asks for it.
+    const root = el.parentElement!;
+    const btn = root.querySelector<HTMLButtonElement>("[data-locate]");
+    const msg = root.querySelector<HTMLElement>("[data-locate-msg]");
+    let you: L.Marker | undefined;
+    let nearest: string | undefined;
+    // The nearest stop to the visitor turns terracotta (only near the walk).
+    const markNearest = (at: L.LatLng) => {
+      const near = map.getBounds().pad(0.5).contains(at)
+        ? stops.reduce((best, s) => (at.distanceTo([s.lat, s.lng]) < at.distanceTo([best.lat, best.lng]) ? s : best)).label
+        : undefined;
+      if (near === nearest) return;
+      if (nearest && nearest !== focus) markers.get(nearest)?.getElement()?.classList.remove("pin-current");
+      if (near) markers.get(near)?.getElement()?.classList.add("pin-current");
+      nearest = near;
+      document.dispatchEvent(new CustomEvent("tour:nearest", { detail: near ? Number(near) : null }));
+    };
+    btn?.addEventListener("click", () => {
+      if (msg) msg.textContent = "Finding you…";
+      map.locate({ enableHighAccuracy: true, watch: true });
+    });
+    map.on("locationfound", (e) => {
+      if (msg) msg.textContent = "";
+      if (!you) {
+        you = L.marker(e.latlng, {
+          interactive: false, keyboard: false, zIndexOffset: 2000,
+          icon: L.divIcon({ className: "you", html: '<span role="img" aria-label="Your location"></span>', iconSize: [16, 16], iconAnchor: [8, 8] }),
+        }).addTo(map);
+        if (map.getBounds().pad(0.5).contains(e.latlng)) map.panTo(e.latlng);
+        else if (msg) msg.textContent = "You are away from Main Street right now, so the map stays on the tour.";
+      } else you.setLatLng(e.latlng);
+      markNearest(e.latlng);
+    });
+    map.on("locationerror", () => {
+      if (msg) msg.textContent = "Location isn’t available. You can still follow the numbered stops.";
+    });
+
+    // Stop following the location when leaving the page.
+    document.addEventListener("astro:before-swap", () => { map.stopLocate(); map.remove(); }, { once: true });
+  }
+  }
+  document.addEventListener("astro:page-load", setupVisible);
+  window.addEventListener("resize", setupVisible);
+</script>
+
+<style>
+  .tour-map { position: relative; }
+  .canvas { height: min(70vh, 560px); min-height: 360px; background: var(--color-surface-sunken); z-index: 0; }
+  .home .canvas { height: 300px; min-height: 0; }
+  .split, .split .canvas { height: 100%; min-height: 0; }
+  @media (min-width: 64rem) { .home, .home .canvas { height: 100%; } }
+  .compact .canvas { height: 260px; min-height: 0; border-radius: var(--radius-md); }
+  .locate {
+    position: absolute; right: 10px; top: 10px; z-index: var(--z-map-controls);
+    display: inline-flex; align-items: center; gap: 6px; min-height: var(--tap-target); padding: 0 14px;
+    border: 1px solid var(--color-border); border-radius: var(--radius-pill); background: var(--color-surface);
+    color: var(--color-text); font: inherit; font-size: 13px; font-weight: var(--weight-medium); cursor: pointer; box-shadow: var(--shadow-sm);
+  }
+  .locate:hover { background: var(--color-surface-sunken); }
+  .locate svg { width: 16px; height: 16px; }
+  .tour-map :global(.you) { background: none; border: none; }
+  .tour-map :global(.you span) { display: block; width: 16px; height: 16px; box-sizing: border-box; border-radius: 50%; background: var(--color-location); border: 3px solid #fff; box-shadow: 0 0 0 9px color-mix(in srgb, var(--color-location) 25%, transparent); }
+  .locate-msg { margin: var(--space-2) 0 0; font-size: var(--text-sm); color: var(--color-text-muted); min-height: 0; }
+  .locate-msg:empty { display: none; }
+
+  .tour-map :global(.pin) { background: none; border: none; }
+  .tour-map :global(.pin span) {
+    display: grid; place-items: center; width: 34px; height: 34px; border-radius: 50%;
+    background: var(--color-stop); color: var(--color-text-inverse); font: 700 14px/1 var(--font-sans);
+    border: 2.5px solid var(--color-text-inverse); box-shadow: 0 1px 5px rgba(0, 0, 0, 0.35);
+  }
+  .tour-map :global(.pin-partner span) { background: var(--color-partner); font-size: 10.5px; letter-spacing: 0.02em; }
+  .tour-map :global(.pin-current span) { background: var(--color-stop-current); transform: scale(1.2); }
+  .tour-map :global(.pin:hover span), .tour-map :global(.pin:focus-visible span) { background: var(--color-stop-current); }
+  .tour-map :global(.pin:focus-visible) { outline: 3px solid #000; outline-offset: 2px; border-radius: 50%; }
+</style>

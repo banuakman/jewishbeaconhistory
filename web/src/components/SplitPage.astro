@@ -1,0 +1,57 @@
+---
+// The desktop split screen for stop, business and partner pages: the map on
+// the left acts as the menu (the current stop or partner pin in terracotta),
+// and the story scrolls on the right. On a phone the map is not shown and the
+// story is the whole page. Every page keeps its own URL and full content.
+// See "Desktop" in web/DESIGN.md.
+import TourMap from "./TourMap.astro";
+
+interface Props {
+  current?: string; // the pin to mark: a stop number or a partner's short name
+}
+const { current } = Astro.props;
+---
+<div class="split">
+  <aside class="split-map" aria-label="Tour map">
+    <TourMap split current={current} />
+    <p class="hint">Click a number to jump to that stop.</p>
+  </aside>
+  <div class="split-story wrap stop">
+    <slot />
+  </div>
+</div>
+
+<style>
+  .split-map { display: none; }
+
+  /* Shared by stop, business and partner pages. Phone: photo, title,
+     Listen / Read, lists, then the slate bar at the very end. */
+  .stop { display: flex; flex-direction: column; min-height: calc(100dvh - var(--bar-h)); }
+  .stop > :global(.bottom-bar) { margin-top: auto; }
+  .stop :global(h1) { margin: var(--space-5) 0 0; font-size: 26px; line-height: 1.2; }
+  .stop :global(section) { margin-bottom: var(--space-7); }
+  .stop :global(h2) { margin: var(--space-6) 0 var(--space-2); font-size: 18px; }
+  .stop > :global(.desk-only) { display: none; }
+
+  @media (min-width: 64rem) {
+    .split { display: grid; grid-template-columns: minmax(480px, 1fr) minmax(560px, 820px); align-items: start; }
+    .split-map { display: block; position: sticky; top: var(--bar-h); height: calc(100dvh - var(--bar-h)); }
+    .hint {
+      position: absolute; left: 20px; bottom: 20px; z-index: var(--z-map-controls); margin: 0;
+      padding: 10px 14px; border: 1px solid var(--color-border); border-radius: 12px; background: var(--color-surface);
+      font-size: 13px; line-height: 1.5; color: var(--color-text-muted);
+    }
+    /* Desktop story: "Stop N of 10", title, photo, compact player, the text,
+       businesses as cards, then the "Next stop" bar. */
+    .stop { max-width: none; margin: 0; padding: 32px 40px 40px; min-height: 0; }
+    .stop > :global(*) { order: 3; }
+    .stop > :global(.desk-only) { display: block; }
+    .stop > :global(.kicker) { order: 0; margin: 0; font-size: 13px; letter-spacing: 0.06em; text-transform: uppercase; color: var(--color-text-muted); }
+    .stop > :global(.kicker a) { margin-left: var(--space-2); text-transform: none; letter-spacing: normal; font-weight: var(--weight-medium); font-size: 14px; }
+    .stop > :global(h1) { order: 1; margin: 6px 0 0; font-size: 36px; line-height: 1.15; }
+    .stop > :global(.carousel) { order: 2; margin-top: 20px; }
+    .stop > :global(.bottom-bar) { margin-top: 30px; }
+    .stop :global(section) { margin-bottom: 0; }
+    .stop :global(h2) { margin: 30px 0 12px; font-size: 21px; }
+  }
+</style>

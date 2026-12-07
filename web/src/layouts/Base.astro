@@ -1,0 +1,101 @@
+---
+import "../styles/global.css";
+import { pwaInfo } from "virtual:pwa-info";
+import { ClientRouter } from "astro:transitions";
+import MiniPlayer from "../components/MiniPlayer.astro";
+import FirstVisit from "../components/FirstVisit.astro";
+import TopBar, { type MenuPage } from "../components/TopBar.astro";
+import UpdatePrompt from "../components/UpdatePrompt.astro";
+
+interface Props {
+  title: string;
+  description?: string;
+  image?: string; // absolute path of a share image
+  noindex?: boolean; // keep the page out of search engines
+  footer?: boolean; // stop and business pages end with their next-stop bar instead
+}
+const siteName = "Jewish Beacon History Walk";
+const {
+  title,
+  description = "A free self-guided walking tour of the Jewish businesses that once lined Main Street in Beacon, NY, with audio, historical photos and an interactive map.",
+  image,
+  noindex = false,
+  footer = true,
+} = Astro.props;
+// Which menu row this page is, for pages using the default top bar.
+const pages: Record<string, MenuPage> = {
+  "/": "map",
+  "/businesses/": "businesses",
+  "/photos/": "photos",
+  "/credits/": "credits",
+  "/beacon-hebrew-alliance/": "beacon-hebrew-alliance",
+  "/beacon-historical-society/": "beacon-historical-society",
+};
+const menuPage = pages[Astro.url.pathname];
+const fullTitle = title === siteName ? siteName : `${title} · ${siteName}`;
+const canonical = new URL(Astro.url.pathname, Astro.site);
+// The "How this walk works" note on a first visit: off for now (Banu,
+// 2026-12-04), to be decided after the Main Street test.
+const firstVisitNote = false;
+---
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>{fullTitle}</title>
+    <meta name="description" content={description} />
+    <link rel="canonical" href={canonical} />
+    {noindex && <meta name="robots" content="noindex" />}
+    <meta property="og:type" content="website" />
+    <meta property="og:site_name" content={siteName} />
+    <meta property="og:title" content={title} />
+    <meta property="og:description" content={description} />
+    <meta property="og:url" content={canonical} />
+    {image && <meta property="og:image" content={new URL(image, Astro.site)} />}
+    <meta name="twitter:card" content={image ? "summary_large_image" : "summary"} />
+    <meta name="theme-color" content="#445265" /><!-- = --slate-600 -->
+    <link rel="icon" href="/favicon.svg" type="image/svg+xml" />
+    <link rel="apple-touch-icon" href="/icons/apple-touch-icon.png" />
+    {pwaInfo && <Fragment set:html={pwaInfo.webManifest.linkTag} />}
+    <!-- Google Analytics, on the real domain only: previews (workers.dev),
+         localhost and any other address load nothing from Google. The same
+         build is served everywhere, so the check runs in the browser. Page
+         changes inside the site are counted by GA's history-change tracking. -->
+    <script is:inline>
+      (function () {
+        var host = location.hostname;
+        if (host !== "www.jewishbeaconhistory.com" && host !== "jewishbeaconhistory.com") return;
+        if (window.gtag) return;
+        var id = "G-H18PWXNQ2D";
+        window.dataLayer = window.dataLayer || [];
+        window.gtag = function () { window.dataLayer.push(arguments); };
+        window.gtag("js", new Date());
+        window.gtag("config", id);
+        var s = document.createElement("script");
+        s.async = true;
+        s.src = "https://www.googletagmanager.com/gtag/js?id=" + id;
+        document.head.appendChild(s);
+      })();
+    </script>
+    <!-- Page changes happen in place, so the audio player keeps playing. -->
+    <ClientRouter />
+  </head>
+  <body>
+    <a class="skip-link" href="#main">Skip to content</a>
+    {Astro.slots.has("header") ? <slot name="header" /> : <TopBar page={menuPage} />}
+    <main id="main">
+      <slot />
+    </main>
+    {footer && <footer class="site-footer">
+      <div class="wrap">
+        Produced by the Beacon Hebrew Alliance and the Beacon Historical Society.{" "}
+        <a href="/credits/">Credits</a> · <a href="/#offline">Save the tour for offline</a>
+        {firstVisitNote && <> · <a href="#" data-how-it-works>How this works</a></>}
+      </div>
+    </footer>}
+    <div transition:persist="update-prompt"><UpdatePrompt /></div>
+    <div transition:persist="audio-player"><MiniPlayer /></div>
+    {firstVisitNote && <div transition:persist="first-visit"><FirstVisit /></div>}
+  </body>
+</html>

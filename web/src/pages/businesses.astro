@@ -1,0 +1,115 @@
+---
+// All businesses: one row per business with its name, the year from its
+// "Date established" line (shown as written there), and its stop. Sort by
+// stop (the order of the walk), year established, or A to Z. The rows are in
+// the page HTML in stop order; sorting just reorders them.
+// See "Desktop" > "All businesses" in web/DESIGN.md.
+import { getCollection } from "astro:content";
+import Base from "../layouts/Base.astro";
+import StopBadge from "../components/StopBadge.astro";
+import { established } from "../lib/tour";
+
+const stops = await getCollection("stops");
+const rows = (await getCollection("businesses"))
+  .map((b) => {
+    const stop = stops.find((s) => s.data.number === b.data.stop)!;
+    const est = established(b.id, b.body);
+    return {
+      href: `/stops/${b.id}/`,
+      name: b.data.title,
+      year: est?.label,
+      sortYear: est?.year ?? 9999,
+      stop: stop.data.number,
+      stopName: stop.data.title,
+      order: b.data.order,
+    };
+  })
+  .sort((a, b) => a.stop - b.stop || a.order - b.order);
+---
+<Base title="Businesses on the walk" description="The Jewish-owned businesses of Main Street, Beacon, NY, on the Jewish Beacon History Walk: when each was established and which stop it is at.">
+  <div class="wrap page">
+    <h1>Businesses on the walk</h1>
+    <p class="count">{rows.length} businesses and offices across the ten stops.</p>
+
+    <div class="sort" hidden data-sort>
+      <span id="sort-label">Sort by</span>
+      <div class="sort-options" role="group" aria-labelledby="sort-label">
+        <button type="button" aria-pressed="true" data-sort-by="stop">Stop</button>
+        <button type="button" aria-pressed="false" data-sort-by="year">Year established</button>
+        <button type="button" aria-pressed="false" data-sort-by="name">A to Z</button>
+      </div>
+    </div>
+
+    <ul class="rows" data-rows>
+      {rows.map((r, i) => (
+        <li data-stop={i} data-year={r.sortYear} data-name={r.name}>
+          <a href={r.href}>
+            <span class="name">{r.name}</span>
+            <span class="year">{r.year ?? ""}</span>
+            <span class="where"><StopBadge number={r.stop} size="small" />{r.stopName}</span>
+          </a>
+        </li>
+      ))}
+    </ul>
+  </div>
+</Base>
+
+<script>
+  document.addEventListener("astro:page-load", () => {
+    const box = document.querySelector<HTMLElement>("[data-sort]");
+    const list = document.querySelector<HTMLElement>("[data-rows]");
+    if (!box || !list) return;
+    box.hidden = false;
+    const collator = new Intl.Collator("en", { sensitivity: "base" });
+    const by: Record<string, (a: HTMLElement, b: HTMLElement) => number> = {
+      stop: (a, b) => Number(a.dataset.stop) - Number(b.dataset.stop),
+      year: (a, b) => Number(a.dataset.year) - Number(b.dataset.year) || Number(a.dataset.stop) - Number(b.dataset.stop),
+      name: (a, b) => collator.compare(a.dataset.name!, b.dataset.name!),
+    };
+    for (const btn of box.querySelectorAll<HTMLButtonElement>("[data-sort-by]")) {
+      btn.addEventListener("click", () => {
+        for (const b of box.querySelectorAll("[data-sort-by]")) b.setAttribute("aria-pressed", String(b === btn));
+        const items = [...list.children] as HTMLElement[];
+        items.sort(by[btn.dataset.sortBy!]).forEach((li) => list.append(li));
+      });
+    }
+  });
+</script>
+
+<style>
+  .page { padding-top: var(--space-6); padding-bottom: var(--space-7); }
+  h1 { margin: 0; font-size: 28px; line-height: 1.15; }
+  .count { margin: 8px 0 0; font-size: 15px; color: var(--color-text-muted); }
+  .sort { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 12px; margin-top: 20px; }
+  .sort[hidden] { display: none; }
+  #sort-label { font-size: 14px; font-weight: var(--weight-medium); }
+  .sort-options { display: flex; gap: 4px; padding: 4px; background: var(--color-surface-sunken); border-radius: 12px; }
+  .sort-options button {
+    min-height: var(--tap-target); padding: 0 14px; border: 0; border-radius: 9px; background: transparent;
+    color: var(--color-text); font: inherit; font-weight: var(--weight-medium); font-size: 14px; cursor: pointer;
+  }
+  .sort-options button[aria-pressed="true"] { background: var(--color-surface); }
+  .rows { list-style: none; margin: 20px 0 0; padding: 0; background: var(--color-surface); border: 1px solid var(--color-border); border-radius: 14px; overflow: hidden; }
+  .rows li + li { border-top: 1px solid var(--color-border); }
+  .rows a {
+    display: flex; flex-wrap: wrap; align-items: center; gap: 4px 20px; min-height: 60px; box-sizing: border-box;
+    padding: 10px 16px; color: var(--color-text); text-decoration: none;
+  }
+  .rows a:hover { background: var(--color-surface-sunken); }
+  .rows a:hover .name { text-decoration: underline; }
+  .name { flex: 1 1 100%; font-weight: var(--weight-medium); font-size: 16px; }
+  .year { flex: 0 0 auto; font-size: 14px; font-variant-numeric: tabular-nums; }
+  .year:empty { display: none; }
+  .where { flex: 1 1 auto; display: inline-flex; align-items: center; gap: 10px; font-size: 14px; color: var(--color-text-muted); }
+  @media (min-width: 64rem) {
+    .page { max-width: 1040px; padding: 36px 28px 48px; }
+    h1 { font-size: 36px; }
+    .count { font-size: 17px; }
+    .sort { margin-top: 24px; }
+    .sort-options button { padding: 0 18px; }
+    .rows a { padding: 10px 20px; }
+    .name { flex: 1 1 320px; }
+    .year { flex: 0 0 130px; font-size: 15px; }
+    .where { flex: 0 1 300px; font-size: 15px; }
+  }
+</style>

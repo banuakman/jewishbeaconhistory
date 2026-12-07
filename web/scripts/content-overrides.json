@@ -1,0 +1,28 @@
+{
+  "/stop8_Bernstein": {
+    "note": "photo list rebuilt from Anna's 'Bernstein's Toys Card (hub stop 8)' doc: 6 photos, the old code had 5 captions that were out of step with the image files (the ads photo had no caption).",
+    "photos": [
+      { "file": "stop8_Bernstein_1.jpg", "caption": "Beacon Falls Cafe stands today at 472 Main.", "credit": "Frank Ritter, Frank Ritter Photography" },
+      { "file": "stop8_Bernstein_2.jpg", "caption": "Max Bernstein in his auto supply store, which preceded his toy and novelty store, c. 1930.", "credit": "Beacon Historical Society" },
+      { "file": "stop8_Bernstein_3.jpg", "caption": "Two ads for Bernstein’s Toy and Novelty Store, c. 1940s.", "credit": "Beacon Historical Society" },
+      { "file": "stop8_Bernstein_4.jpg", "caption": "Portrait of Max Bernstein as a soldier in WWI, c. 1918.", "credit": "Beacon Historical Society" },
+      { "file": "stop8_Bernstein_5.jpg", "caption": "Still from one of Max Bernstein’s WWII home movies of Beacon GI’s and draftees, c. 1942.", "credit": "Max Bernstein courtesy of Beacon Historical Society" },
+      { "file": "stop8_Bernstein_6.jpg", "caption": "A ticket for one of Max Bernstein’s Moving Picture Parties featuring WWII Draftees from Beacon, February 5, 1943.", "credit": "Beacon Historical Society" }
+    ]
+  },
+  "/stop9_Tailors": {
+    "note": "the old page was a copy of the Bernstein page (same text, captions and credits). Replaced with the text and 4 photos from Anna's 'Tailors Card (hub stop 9)' doc.",
+    "title": "Tailors near North and Main",
+    "photos": [
+      { "file": "stop9_Tailors_1.jpg", "caption": "The business card of Gustavus Jackson, the first Jewish settler in Matteawan in 1848.", "credit": "Beacon Historical Society" },
+      { "file": "stop9_Tailors_2.jpg", "caption": "Jackson arrived in the U.S. on the SS Cambria in 1848.", "credit": "courtesy of Diane Lapis" },
+      { "file": "stop9_Tailors_3.jpg", "caption": "Hyman Siegel at his grandchild’s wedding in 1968.", "credit": "courtesy of Ellen Pearson Gersh" },
+      { "file": "stop9_Tailors_4.jpg", "caption": "Statue of The Garment Worker (1984) by Judith Weller in the NYC Fashion District.", "credit": "Wally Gobetz, photographer, CC BY-NC-ND 2.0" }
+    ],
+    "body": "Owner: Gustavus “Jew” Jackson  \nAddress: Schenck and Main\n\nOwner: Hyman Siegel  \nAddress: 5 Davis Street\n\nOwner: Nathan Glauberman (father), and Eugene Glauberman (son)  \nAddress: 566 Main Street - no longer exists\n\nDates established: 1848 (Jackson), 1910s (Siegel), 1930s (Glauberman)\n\nThe garment industry was one of the few areas that Jews could work and own businesses in back in Europe. As early as the 1840s, Jewish immigrants were playing a major role in the expansion of the clothing industry in the U.S. This trend was evident in Beacon by the many Jews that were tailors, clothiers or owned clothing stores here. In fact, the first known Jewish resident of Matteawan (the village that merged with Fishkill Landing to form Beacon in 1913), was a man named Gustavus “Jew” Jackson who owned a clothing shop on Main Street near Schenck Ave in the 1840s. Jackson was also the first director of the Matteawan National Bank in 1893.\n\nHyman Siegel was a Russian Jewish immigrant who came to Beacon with his wife Jennie in 1909. He was a founding member of the Beacon Hebrew Alliance, and often led services and taught the children Hebrew when there wasn’t a rabbi. Fluent in five languages, he was the quintessential “Tailor scholar” of Yiddish folklore. His apartment on Davis Street was described as being “full of books and papers.” Hyman was also involved in the local chapter of B’nai B’rith, a Jewish organization dedicated to improving the quality of life for people around the globe.\n\nNathan Glauberman owned the New York Tailor Shop at 566 Main Street, a building which no longer exists today. When he died in 1943, his son Eugene Glauberman took over the business and ran it until his untimely death at the age of 50 in 1972. By this time, most clothes were bought ready to wear, and the need for custom tailors was greatly diminished. Today there are no more Jewish tailor shops or clothiers in Beacon."
+  },
+  "/stop7_BeaconTheather": {
+    "slug": "beacon-theatre",
+    "note": "old URL had a typo (Theather); new URL is /stops/7/beacon-theatre/ and the old one redirects."
+  }
+}

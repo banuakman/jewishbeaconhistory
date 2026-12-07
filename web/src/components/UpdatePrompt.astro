@@ -1,0 +1,57 @@
+---
+// Automatic updates, with no notice and no button. When a new version of the
+// site has been downloaded, it takes over at the next good moment:
+// - right away if nothing is playing (the page on screen stays as it is);
+// - while narration is playing, not until it stops or the visitor moves on,
+//   so the audio guide is never cut off.
+// The next page the visitor opens after the switch is a full load of the new
+// version (unless narration is playing, which a full load would stop).
+// The saved-for-offline tour then refreshes itself in the background (see
+// OfflineDownload.astro). See "Updates" in web/DESIGN.md.
+---
+<script>
+  import { registerSW } from "virtual:pwa-register";
+
+  const CHECK_EVERY_MS = 5 * 60 * 1000;
+  let reg: ServiceWorkerRegistration | undefined;
+  let updated = false; // a new version took over during this visit
+  let lastCheck = Date.now();
+
+  const narrating = () => [...document.querySelectorAll("audio")].some((a) => !a.paused && !a.ended);
+  const takeOver = () => {
+    if (reg?.waiting && !narrating()) reg.waiting.postMessage({ type: "SKIP_WAITING" });
+  };
+
+  registerSW({
+    immediate: true,
+    onRegisteredSW(_url, r) {
+      reg = r;
+      takeOver();
+    },
+    onNeedRefresh: takeOver,
+    // Called once the new version is in charge: no reload here, so whatever
+    // the visitor is reading or hearing carries on.
+    onNeedReload() {
+      updated = true;
+      document.dispatchEvent(new CustomEvent("tour:updated"));
+    },
+  });
+
+  // Narration stopped: a good moment to switch.
+  for (const type of ["pause", "ended"]) document.addEventListener(type, takeOver, true);
+
+  // Moving to another page: switch now, and load the new version in full.
+  document.addEventListener("astro:before-preparation", (e) => {
+    takeOver();
+    if (updated && !narrating()) e.preventDefault(); // the router hands this navigation to the browser
+  });
+
+  // Page changes inside the site don't make the browser look for a new
+  // version, so look every few minutes.
+  document.addEventListener("astro:page-load", () => {
+    if (reg && Date.now() - lastCheck > CHECK_EVERY_MS) {
+      lastCheck = Date.now();
+      reg.update().catch(() => {});
+    }
+  });
+</script>

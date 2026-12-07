@@ -1,0 +1,12 @@
+---
+// The round slate stop number used in lists and menus (matches the map pins).
+// `current` marks the stop you are on, in terracotta.
+// Screen readers hear "Stop 3," instead of a bare number.
+interface Props {
+  number: number | string;
+  size?: "normal" | "small";
+  current?: boolean;
+}
+const { number, size = "normal", current = false } = Astro.props;
+---
+<span class:list={["stop-badge", { small: size === "small", current }]} aria-hidden="true">{number}</span><span class="visually-hidden">Stop {number}, </span>

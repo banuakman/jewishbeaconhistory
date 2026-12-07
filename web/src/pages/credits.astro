@@ -1,0 +1,19 @@
+---
+import { getEntry, render } from "astro:content";
+import Base from "../layouts/Base.astro";
+const entry = await getEntry("pages", "credits");
+const { Content } = await render(entry!);
+---
+<Base title="Credits">
+  <div class="wrap">
+    <p class="eyebrow"><a href="/">Map</a></p>
+    <h1>Credits</h1>
+    <div class="prose credits"><Content /></div>
+  </div>
+</Base>
+
+<style>
+  .credits :global(h2) { font-family: var(--font-sans); font-size: var(--text-sm); font-weight: var(--weight-medium); letter-spacing: 0.04em; text-transform: uppercase; color: var(--color-text-muted); margin: 1.5rem 0 0.15rem; }
+  .credits :global(p) { margin: 0 0 0.5rem; }
+  .credits :global(p:last-child) { margin-top: 2rem; font-style: italic; }
+</style>

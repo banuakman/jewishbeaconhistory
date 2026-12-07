@@ -1,0 +1,231 @@
+---
+// One audio player for the whole site, docked at the bottom of the screen.
+// Base.astro keeps it alive across page changes (transition:persist), so the
+// audio guide keeps playing while you move between stops. Any button with
+// data-play / data-src / data-title (see AudioGuide.astro) plays through it.
+// It shows while a track plays or is paused partway, and goes away when the
+// track ends or the close button stops it. It hides while that track's own
+// Listen card is on screen, and while the menu or a full-screen photo is open.
+// See "Docked audio player" in web/DESIGN.md.
+---
+<section class="mini-player on-chrome" data-player hidden aria-label="Audio player">
+  <audio preload="metadata" data-audio></audio>
+  <div class="bar" aria-hidden="true"><span data-progress></span></div>
+  <div class="row">
+    <button type="button" class="toggle" data-toggle aria-label="Play">
+      <svg class="i-play" viewBox="0 0 24 24" aria-hidden="true"><path d="M8 5.5v13l10.5-6.5z" fill="currentColor" /></svg>
+      <svg class="i-pause" viewBox="0 0 24 24" aria-hidden="true"><path d="M7 5h3.5v14H7zM13.5 5H17v14h-3.5z" fill="currentColor" /></svg>
+    </button>
+    <div class="meta">
+      <a class="title" data-title href="/"></a>
+      <span class="time" data-time>0:00</span>
+    </div>
+    <button type="button" class="close" data-close aria-label="Stop and close the player">
+      <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 6l12 12M18 6 6 18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" /></svg>
+    </button>
+  </div>
+</section>
+
+<script>
+  type Track = { src: string; title: string; href: string };
+
+  const player = document.querySelector<HTMLElement>("[data-player]")!;
+  const audio = player.querySelector<HTMLAudioElement>("[data-audio]")!;
+  const toggle = player.querySelector<HTMLButtonElement>("[data-toggle]")!;
+  const titleLink = player.querySelector<HTMLAnchorElement>("[data-title]")!;
+  const time = player.querySelector<HTMLElement>("[data-time]")!;
+  const progress = player.querySelector<HTMLElement>("[data-progress]")!;
+  let current: Track | null = null;
+
+  const fmt = (s: number) => {
+    if (!Number.isFinite(s)) return "0:00";
+    const m = Math.floor(s / 60);
+    return `${m}:${String(Math.floor(s % 60)).padStart(2, "0")}`;
+  };
+
+  function render() {
+    const playing = !audio.paused && !audio.ended;
+    player.classList.toggle("playing", playing);
+    toggle.setAttribute("aria-label", playing ? "Pause" : "Play");
+    const dur = audio.duration || 0;
+    progress.style.width = `${dur ? Math.min(100, (audio.currentTime / dur) * 100).toFixed(2) : 0}%`;
+    time.textContent = dur ? `${fmt(audio.currentTime)} / ${fmt(dur)}` : fmt(audio.currentTime);
+    syncPageButtons();
+  }
+
+  // The "Play the audio guide" buttons on the current page show whether
+  // their track is the one playing.
+  function syncPageButtons() {
+    for (const btn of document.querySelectorAll<HTMLButtonElement>("[data-play]")) {
+      const mine = current?.src === btn.dataset.src;
+      const state = !mine ? "play" : audio.paused ? "resume" : "pause";
+      btn.dataset.state = state;
+      const label = btn.querySelector<HTMLElement>("[data-label]");
+      if (label) label.textContent = state === "pause" ? "Pause" : state === "resume" ? "Resume" : "Play the audio guide";
+      else btn.setAttribute("aria-label", state === "pause" ? "Pause" : "Play");
+      btn.setAttribute("aria-pressed", String(state === "pause"));
+    }
+    // Listen cards (ListenRead.astro): progress and times for their track.
+    for (const card of document.querySelectorAll<HTMLElement>("[data-listen]")) {
+      const mine = current?.src === card.dataset.src;
+      const s = card.querySelector<HTMLInputElement>("[data-listen-seek]");
+      const now = card.querySelector<HTMLElement>("[data-listen-now]");
+      const total = card.querySelector<HTMLElement>("[data-listen-total]");
+      if (!s || !now) continue;
+      if (mine && audio.duration) {
+        s.max = String(Math.floor(audio.duration));
+        if (total) total.textContent = fmt(audio.duration);
+      }
+      if (card.dataset.seeking) continue;
+      const t = mine ? audio.currentTime : 0;
+      s.value = String(Math.floor(t));
+      s.style.setProperty("--p", `${(Number(s.max) ? (t / Number(s.max)) * 100 : 0).toFixed(2)}%`);
+      s.setAttribute("aria-valuetext", `${fmt(t)} of ${total?.textContent || ""}`);
+      now.textContent = fmt(t);
+    }
+    tuck();
+  }
+
+  // While the Listen card for the playing track is on screen, the docked
+  // player would only repeat it, so it tucks away.
+  const visible = new Set<string>();
+  const observer = "IntersectionObserver" in window
+    ? new IntersectionObserver((entries) => {
+        for (const en of entries) {
+          const src = (en.target as HTMLElement).dataset.src!;
+          if (en.isIntersecting) visible.add(src); else visible.delete(src);
+        }
+        tuck();
+      })
+    : null;
+  function tuck() {
+    player.classList.toggle("tucked", !!current && visible.has(current.src));
+  }
+  document.addEventListener("astro:page-load", () => {
+    visible.clear();
+    observer?.disconnect();
+    for (const card of document.querySelectorAll<HTMLElement>("[data-listen]")) observer?.observe(card);
+    tuck();
+  });
+
+  // Dragging a Listen card's progress bar. On another track, it starts that
+  // track from the chosen point.
+  document.addEventListener("input", (e) => {
+    const s = (e.target as Element).closest?.<HTMLInputElement>("[data-listen-seek]");
+    const card = s?.closest<HTMLElement>("[data-listen]");
+    if (!s || !card) return;
+    card.dataset.seeking = "1";
+    const now = card.querySelector<HTMLElement>("[data-listen-now]");
+    if (now) now.textContent = fmt(Number(s.value));
+    s.style.setProperty("--p", `${(Number(s.max) ? (Number(s.value) / Number(s.max)) * 100 : 0).toFixed(2)}%`);
+  });
+  document.addEventListener("change", (e) => {
+    const s = (e.target as Element).closest?.<HTMLInputElement>("[data-listen-seek]");
+    const card = s?.closest<HTMLElement>("[data-listen]");
+    if (!s || !card) return;
+    delete card.dataset.seeking;
+    const to = Number(s.value);
+    if (current?.src === card.dataset.src) { audio.currentTime = to; return; }
+    const btn = card.querySelector<HTMLButtonElement>("[data-play]");
+    if (!btn) return;
+    play({ src: btn.dataset.src!, title: btn.dataset.title!, href: location.pathname });
+    audio.addEventListener("loadedmetadata", () => { audio.currentTime = to; }, { once: true });
+  });
+
+  function play(track: Track) {
+    if (current?.src !== track.src) {
+      current = track;
+      audio.src = track.src;
+      titleLink.textContent = track.title;
+      titleLink.href = track.href;
+      if ("mediaSession" in navigator) {
+        navigator.mediaSession.metadata = new MediaMetadata({
+          title: track.title,
+          artist: "Jewish Beacon History Walk",
+          artwork: [{ src: "/icons/icon-512.png", sizes: "512x512", type: "image/png" }],
+        });
+      }
+    }
+    player.hidden = false;
+    audio.play().catch(() => render());
+  }
+
+  function close() {
+    audio.pause();
+    audio.removeAttribute("src");
+    audio.load();
+    current = null;
+    player.hidden = true;
+    syncPageButtons();
+  }
+
+  document.addEventListener("click", (e) => {
+    const btn = (e.target as Element).closest<HTMLButtonElement>("[data-play]");
+    if (!btn) return;
+    if (current?.src === btn.dataset.src && !audio.paused) audio.pause();
+    else play({ src: btn.dataset.src!, title: btn.dataset.title!, href: location.pathname });
+  });
+
+  toggle.addEventListener("click", () => (audio.paused ? audio.play() : audio.pause()));
+  // Close stops the audio and hides the player; so does the end of the track.
+  player.querySelector("[data-close]")!.addEventListener("click", close);
+  audio.addEventListener("ended", close);
+  for (const ev of ["play", "pause", "ended", "timeupdate", "loadedmetadata", "durationchange"]) audio.addEventListener(ev, render);
+
+  if ("mediaSession" in navigator) {
+    const ms = navigator.mediaSession;
+    ms.setActionHandler("play", () => audio.play());
+    ms.setActionHandler("pause", () => audio.pause());
+    ms.setActionHandler("seekbackward", (d) => (audio.currentTime = Math.max(0, audio.currentTime - (d.seekOffset || 10))));
+    ms.setActionHandler("seekforward", (d) => (audio.currentTime = Math.min(audio.duration || 0, audio.currentTime + (d.seekOffset || 10))));
+    try {
+      ms.setActionHandler("seekto", (d) => { if (d.seekTime != null) audio.currentTime = d.seekTime; });
+    } catch {}
+  }
+
+  document.addEventListener("astro:page-load", syncPageButtons);
+
+  // Desktop: beside the map, the player docks under the story panel only.
+  function dock() {
+    const panel = document.querySelector<HTMLElement>(".split-story, .home .panel");
+    const left = panel && matchMedia("(min-width: 64rem)").matches ? panel.getBoundingClientRect().left : 0;
+    player.style.left = left ? `${Math.round(left)}px` : "";
+  }
+  document.addEventListener("astro:page-load", dock);
+  window.addEventListener("resize", dock);
+</script>
+
+<style>
+  .mini-player {
+    position: fixed; left: 0; right: 0; bottom: 0; z-index: var(--z-player);
+    padding-bottom: env(safe-area-inset-bottom);
+    background: var(--color-chrome); color: var(--color-on-chrome);
+  }
+  .mini-player[hidden], .mini-player.tucked { display: none; }
+  /* The menu and full-screen photos cover the page; the player steps aside. */
+  :global(body:has(dialog[open])) .mini-player { display: none; }
+  .bar { height: 3px; background: rgba(255, 255, 255, 0.2); }
+  .bar span { display: block; height: 100%; width: 0; background: var(--color-primary); }
+  .row { max-width: var(--measure); margin: 0 auto; height: 61px; padding: 0 var(--space-2) 0 var(--space-4); box-sizing: border-box; display: flex; align-items: center; gap: var(--space-3); }
+  .toggle { flex: none; width: 44px; height: 44px; display: grid; place-items: center; border: 0; border-radius: 50%; background: var(--color-primary); color: var(--color-text-inverse); cursor: pointer; }
+  .toggle:hover { background: var(--color-primary-hover); }
+  .toggle svg { width: 22px; height: 22px; }
+  .i-pause, .playing .i-play { display: none; }
+  .playing .i-pause { display: block; }
+  .meta { flex: 1; min-width: 0; display: grid; line-height: 1.3; }
+  .title { color: var(--color-on-chrome); font-weight: var(--weight-bold); font-size: 15px; text-decoration: none; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .title:hover { color: var(--color-on-chrome); text-decoration: underline; }
+  .time { font-size: 13px; color: var(--color-on-chrome-muted); font-variant-numeric: tabular-nums; }
+  .close { flex: none; width: var(--tap-target); height: var(--tap-target); display: grid; place-items: center; border: 0; border-radius: var(--radius-sm); background: none; color: var(--color-on-chrome); cursor: pointer; }
+  .close:hover { background: var(--color-chrome-hover); }
+  .close svg { width: 22px; height: 22px; }
+  /* Room at the end of the page, so the player never covers the next-stop bar. */
+  :global(body:has(.mini-player:not([hidden]):not(.tucked))) { padding-bottom: calc(64px + env(safe-area-inset-bottom)); }
+  :global(body:has(.mini-player:not([hidden]):not(.tucked)) .notice.floating) { bottom: calc(64px + env(safe-area-inset-bottom)); }
+  /* Phone home: the player sits directly above the pinned "Start at stop 1"
+     strip (82px plus the safe area), and the page makes room for both. */
+  @media (max-width: 63.99rem) {
+    :global(body:has(.start-strip)) .mini-player { bottom: calc(82px + env(safe-area-inset-bottom)); padding-bottom: 0; }
+    :global(body:has(.start-strip):has(.mini-player:not([hidden]):not(.tucked))) { padding-bottom: calc(146px + env(safe-area-inset-bottom)); }
+  }
+</style>
