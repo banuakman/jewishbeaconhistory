@@ -336,6 +336,23 @@ after the stop list on home.
   version that clears the old app's caches and removes itself, so phones that
   installed the old app reach the new site on their next visit.
 
+### Sharing
+
+- **Share button** (`ShareButton`): a quiet button with a share icon and the
+  word "Share", beside the title on stop, business and partner pages; "Share
+  the walk" on the home page (under the intro on desktop, after "About the walk"
+  on phones). It opens the browser's own share sheet where there is one
+  (phones, Safari); elsewhere it copies the page's link, and the label reads
+  "Link copied" for three seconds. No third-party share widgets or scripts.
+- **Share cards**: every indexed page has its own 1200 x 630 link-preview
+  picture at `/og/<page>.jpg` (layout A, chosen by Banu 2026-12-20): a slate
+  panel on the left with a small kicker ("Stop 1 of 10", or the stop a business
+  is at), the name in Lora, a terracotta bar, "Jewish Beacon History Walk" and
+  "Main Street, Beacon, NY", and the photo's credit; the photo fills the right.
+  Drawn at build time from the Markdown by `src/pages/og/[...card].jpg.ts`;
+  the list of cards and photo choices is `src/lib/share-cards.ts`. A card uses
+  the page's first photo unless `PICK` there names another.
+
 ### SEO and agent visibility
 
 - Every stop, business and partner page is static HTML at its own URL, with the
@@ -364,6 +381,7 @@ after the stop list on home.
 | `MiniPlayer` | The one audio player for the whole site, docked at the bottom. It survives page changes. |
 | `AudioGuide` | The play control on a page; plays through `MiniPlayer`. |
 | `OfflineDownload` | The save-the-tour card. |
+| `ShareButton` | Share this page: the share sheet, or copy the link. |
 | `Gallery`, `TourMap`, `TopBar` | Page-level pieces, built from the above. |
 
 Plain CSS classes behind them (`.button`, `.stop-badge`, `.card`, `.notice`,

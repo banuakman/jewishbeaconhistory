@@ -45,12 +45,6 @@ export function summary(body = "", max = 160): string | undefined {
   return cut.slice(0, cut.lastIndexOf(" ")).replace(/[,;:.\s]+$/, "") + "…";
 }
 
-/** A 1200px-wide JPEG of a photo for link previews (og:image). */
-export async function shareImage(src: ImageMetadata) {
-  const img = await getImage({ src, width: Math.min(1200, src.width), format: "jpeg", quality: 80 });
-  return { url: abs(img.src), width: img.attributes.width as number, height: img.attributes.height as number };
-}
-
 type Photo = { src: ImageMetadata; caption: string; credit?: string };
 
 /** schema.org ImageObjects for a page's photos, with caption and credit. */

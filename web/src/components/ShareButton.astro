@@ -1,0 +1,66 @@
+---
+// Share this page. Where the browser has a share sheet (phones, Safari, some
+// desktop browsers) it opens it; elsewhere it copies the page's link and says
+// "Link copied". No third-party widgets: nothing loads until it is pressed.
+// See "Share button" in web/DESIGN.md.
+interface Props {
+  title: string; // what the shared link is called, e.g. "Stop 1: Historic Bank Square"
+  label?: string; // the button's words
+}
+const { title, label = "Share" } = Astro.props;
+const shareTitle = title === "Jewish Beacon History Walk" ? title : `${title} · Jewish Beacon History Walk`;
+---
+<span class="share">
+  <button type="button" class="button quiet" data-share={shareTitle}>
+    <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 15V3m0 0L7.5 7.5M12 3l4.5 4.5M8 11H6a1 1 0 0 0-1 1v8a1 1 0 0 0 1 1h12a1 1 0 0 0 1-1v-8a1 1 0 0 0-1-1h-2" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" /></svg>
+    <span data-share-label>{label}</span>
+  </button>
+  <span class="visually-hidden" role="status" data-share-status></span>
+</span>
+
+<style>
+  .share { flex: none; display: inline-flex; }
+  .share svg { width: 1.25rem; height: 1.25rem; }
+</style>
+
+<script>
+  // One listener for every share button, on every page (the site swaps pages
+  // without a full reload).
+  const timers = new WeakMap<Element, number>();
+  document.addEventListener("click", async (event) => {
+    const button = (event.target as Element).closest<HTMLButtonElement>("[data-share]");
+    if (!button) return;
+    const canonical = document.querySelector<HTMLLinkElement>('link[rel="canonical"]')?.href;
+    const url = canonical && location.hostname.endsWith("jewishbeaconhistory.com") ? canonical : location.href.split("#")[0];
+    const title = button.dataset.share!;
+    if (navigator.share) {
+      try {
+        await navigator.share({ title, url });
+      } catch {
+        // Closed without sharing: nothing to say.
+      }
+      return;
+    }
+    const label = button.querySelector("[data-share-label]")!;
+    const status = button.parentElement!.querySelector("[data-share-status]")!;
+    const original = label.getAttribute("data-original") ?? label.textContent!;
+    label.setAttribute("data-original", original);
+    let message: string;
+    try {
+      await navigator.clipboard.writeText(url);
+      message = "Link copied";
+    } catch {
+      message = "Couldn't copy the link";
+    }
+    label.textContent = message;
+    status.textContent = message;
+    clearTimeout(timers.get(button));
+    timers.set(
+      button,
+      window.setTimeout(() => {
+        label.textContent = original;
+        status.textContent = "";
+      }, 3000),
+    );
+  });
+</script>
