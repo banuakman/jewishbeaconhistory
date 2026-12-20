@@ -12,6 +12,7 @@ import PlaceList from "../../../components/PlaceList.astro";
 import BottomBar from "../../../components/BottomBar.astro";
 import SplitPage from "../../../components/SplitPage.astro";
 import { established } from "../../../lib/tour";
+import { SITE_NAME, abs, audioObject, beaconAddress, breadcrumbs, facts, imageObjects, ref, summary } from "../../../lib/seo";
 
 export async function getStaticPaths() {
   const all = await getCollection("businesses");
@@ -36,8 +37,40 @@ const others = siblings.map((b) => ({
   established: established(b.id, b.body)?.label,
   thumb: b.data.photos[0]?.src,
 }));
+
+const url = `/stops/${entry.id}/`;
+const description = summary(entry.body) ?? `${title}: part of stop ${n}, ${hub.data.title}, on the ${SITE_NAME}.`;
+const f = facts(entry.body);
+const year = established(entry.id, entry.body)?.label;
+const business = {
+  "@type": "Organization",
+  "@id": abs(`${url}#business`),
+  name: title,
+  ...(year && /^\d{4}$/.test(year) && { foundingDate: year }),
+  ...((f["Address"] ?? f["Original Address"]) && { address: beaconAddress(f["Address"] ?? f["Original Address"]) }),
+  location: { "@id": abs(`/stops/${n}/#place`) },
+};
+const jsonLd = [
+  {
+    "@type": "Article",
+    "@id": abs(`${url}#article`),
+    headline: title,
+    description,
+    url: abs(url),
+    inLanguage: "en-US",
+    about: business,
+    isPartOf: ref.site,
+    publisher: ref.producers,
+    image: await imageObjects(photos),
+    ...(audio && { audio: audioObject(audio, title) }),
+  },
+  breadcrumbs([
+    { name: `Stop ${n}: ${hub.data.title}`, path: hubHref },
+    { name: title, path: url },
+  ]),
+];
 ---
-<Base title={title} description={`${title}: part of stop ${n}, ${hub.data.title}, on the Jewish Beacon History Walk.`} footer={false}>
+<Base title={title} description={description} image={photos[0]?.src} jsonLd={jsonLd} footer={false}>
   <TopBar slot="header" backHref={hubHref} backLabel={`Stop ${n}`} label={`Stop ${n} of ${total}`} page="businesses" />
   <SplitPage current={String(n)}>
     <p class="kicker desk-only">Stop {n} of {total} <a href={hubHref}>Back to stop {n}</a></p>

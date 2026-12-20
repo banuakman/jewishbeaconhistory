@@ -12,14 +12,43 @@ import TourMap from "../components/TourMap.astro";
 import StopBadge from "../components/StopBadge.astro";
 import OfflineDownload from "../components/OfflineDownload.astro";
 import { walkMinutes } from "../lib/tour";
+import { SITE_NAME, abs, ref } from "../lib/seo";
 
 const stops = (await getCollection("stops")).sort((a, b) => a.data.number - b.data.number);
 const home = await getEntry("pages", "home");
 const { Content } = await render(home!);
 const intro =
   "A self-guided walk along Main Street, past the businesses of the Jewish families who helped build Beacon, New York.";
+// The walk itself, with its ten stops in order (each stop page describes
+// its stop in full).
+const jsonLd = [
+  {
+    "@type": "TouristTrip",
+    ...ref.tour,
+    name: SITE_NAME,
+    description: intro,
+    url: abs("/"),
+    touristType: "Walking tour",
+    provider: ref.producers,
+    itinerary: {
+      "@type": "ItemList",
+      numberOfItems: stops.length,
+      itemListElement: stops.map((s) => ({
+        "@type": "ListItem",
+        position: s.data.number,
+        item: {
+          "@type": "TouristAttraction",
+          "@id": abs(`/stops/${s.data.number}/#place`),
+          name: s.data.title,
+          url: abs(`/stops/${s.data.number}/`),
+          geo: { "@type": "GeoCoordinates", latitude: s.data.lat, longitude: s.data.lng },
+        },
+      })),
+    },
+  },
+];
 ---
-<Base title="Jewish Beacon History Walk" description={intro} footer={false}>
+<Base title="Jewish Beacon History Walk" description={intro} jsonLd={jsonLd} footer={false}>
   <div class="home">
     <div class="map-side">
       <TourMap home />

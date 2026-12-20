@@ -6,6 +6,7 @@
 import { getCollection } from "astro:content";
 import { Image, getImage } from "astro:assets";
 import Base from "../layouts/Base.astro";
+import { abs, breadcrumbs, ref } from "../lib/seo";
 
 const stops = (await getCollection("stops")).sort((a, b) => a.data.number - b.data.number);
 const businesses = (await getCollection("businesses")).sort((a, b) => a.data.stop - b.data.stop || a.data.order - b.data.order);
@@ -29,7 +30,7 @@ const full = await Promise.all(items.map((it) => getImage({ src: it.photo.src, w
 // The places that have photos, for the business filter, grouped by stop.
 const places = [...new Map(items.map((it) => [it.place, it])).values()];
 ---
-<Base title="Photo archive" description="Every photo on the Jewish Beacon History Walk, with its caption and credit, by stop and by business.">
+<Base title="Photo archive" description="Every photo on the Jewish Beacon History Walk, with its caption and credit, by stop and by business." jsonLd={[{ "@type": "CollectionPage", name: "Photo archive", url: abs("/photos/"), isPartOf: ref.site }, breadcrumbs([{ name: "Photo archive", path: "/photos/" }])]}>
   <div class="wrap page">
     <h1>Photo archive</h1>
     <p class="count" aria-live="polite" data-count>{items.length} photos</p>

@@ -8,6 +8,7 @@ import { getCollection } from "astro:content";
 import Base from "../layouts/Base.astro";
 import StopBadge from "../components/StopBadge.astro";
 import { established } from "../lib/tour";
+import { abs, breadcrumbs, ref } from "../lib/seo";
 
 const stops = await getCollection("stops");
 const rows = (await getCollection("businesses"))
@@ -25,8 +26,22 @@ const rows = (await getCollection("businesses"))
     };
   })
   .sort((a, b) => a.stop - b.stop || a.order - b.order);
+const jsonLd = [
+  {
+    "@type": "CollectionPage",
+    name: "Businesses on the walk",
+    url: abs("/businesses/"),
+    isPartOf: ref.site,
+    mainEntity: {
+      "@type": "ItemList",
+      numberOfItems: rows.length,
+      itemListElement: rows.map((r, i) => ({ "@type": "ListItem", position: i + 1, name: r.name, url: abs(r.href) })),
+    },
+  },
+  breadcrumbs([{ name: "Businesses", path: "/businesses/" }]),
+];
 ---
-<Base title="Businesses on the walk" description="The Jewish-owned businesses of Main Street, Beacon, NY, on the Jewish Beacon History Walk: when each was established and which stop it is at.">
+<Base title="Businesses on the walk" description="The Jewish-owned businesses of Main Street, Beacon, NY, on the Jewish Beacon History Walk: when each was established and which stop it is at." jsonLd={jsonLd}>
   <div class="wrap page">
     <h1>Businesses on the walk</h1>
     <p class="count">{rows.length} businesses and offices across the ten stops.</p>

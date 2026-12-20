@@ -9,6 +9,7 @@ import PhotoCarousel from "../components/PhotoCarousel.astro";
 import ListenRead from "../components/ListenRead.astro";
 import BottomBar from "../components/BottomBar.astro";
 import SplitPage from "../components/SplitPage.astro";
+import { PRODUCERS, abs, audioObject, beaconAddress, breadcrumbs, facts, imageObjects, summary } from "../lib/seo";
 
 export async function getStaticPaths() {
   const stops = await getCollection("stops");
@@ -21,8 +22,29 @@ const { entry, stop } = Astro.props;
 const { title, shortName, photos, audio } = entry.data;
 const { Content } = await render(entry);
 const page = entry.id as "beacon-hebrew-alliance" | "beacon-historical-society";
+
+const url = `/${entry.id}/`;
+const description = summary(entry.body);
+const f = facts(entry.body);
+const org = PRODUCERS.find((p) => p["@id"] === abs(`${url}#org`));
+const jsonLd = [
+  {
+    ...org,
+    description,
+    ...(f["Date established"] && /^\d{4}$/.test(f["Date established"]) && { foundingDate: f["Date established"] }),
+    address: beaconAddress(f["Address"]),
+    location: { "@type": "Place", geo: { "@type": "GeoCoordinates", latitude: entry.data.lat, longitude: entry.data.lng } },
+    subjectOf: {
+      "@type": "WebPage",
+      url: abs(url),
+      image: await imageObjects(photos),
+      ...(audio && { audio: audioObject(audio, title) }),
+    },
+  },
+  breadcrumbs([{ name: title, path: url }]),
+];
 ---
-<Base title={title} footer={false}>
+<Base title={title} description={description} image={photos[0]?.src} jsonLd={jsonLd} footer={false}>
   <TopBar slot="header" backHref="/" backLabel="Map" label={shortName} page={page} />
   <SplitPage current={shortName}>
     <PhotoCarousel photos={photos} label={title} />
