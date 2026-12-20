@@ -10,6 +10,7 @@ import PhotoCarousel from "../../../components/PhotoCarousel.astro";
 import ListenRead from "../../../components/ListenRead.astro";
 import PlaceList from "../../../components/PlaceList.astro";
 import BottomBar from "../../../components/BottomBar.astro";
+import ShareButton from "../../../components/ShareButton.astro";
 import SplitPage from "../../../components/SplitPage.astro";
 import { established } from "../../../lib/tour";
 import { SITE_NAME, abs, audioObject, beaconAddress, breadcrumbs, facts, imageObjects, ref, summary } from "../../../lib/seo";
@@ -70,12 +71,15 @@ const jsonLd = [
   ]),
 ];
 ---
-<Base title={title} description={description} image={photos[0]?.src} jsonLd={jsonLd} footer={false}>
+<Base title={title} description={description} jsonLd={jsonLd} footer={false}>
   <TopBar slot="header" backHref={hubHref} backLabel={`Stop ${n}`} label={`Stop ${n} of ${total}`} page="businesses" />
   <SplitPage current={String(n)}>
     <p class="kicker desk-only">Stop {n} of {total} <a href={hubHref}>Back to stop {n}</a></p>
     <PhotoCarousel photos={photos} label={title} />
-    <h1>{title}</h1>
+    <div class="title-row">
+      <h1>{title}</h1>
+      <ShareButton title={title} />
+    </div>
     <ListenRead file={audio} title={title} id="business">
       <Content />
     </ListenRead>

@@ -6,14 +6,12 @@ import MiniPlayer from "../components/MiniPlayer.astro";
 import FirstVisit from "../components/FirstVisit.astro";
 import TopBar, { type MenuPage } from "../components/TopBar.astro";
 import UpdatePrompt from "../components/UpdatePrompt.astro";
-import type { ImageMetadata } from "astro";
-import { getEntry } from "astro:content";
-import { PRODUCERS, SITE_NAME, abs, ref, shareImage } from "../lib/seo";
+import { PRODUCERS, SITE_NAME, abs, ref } from "../lib/seo";
+import { cardUrl, shareCards } from "../lib/share-cards";
 
 interface Props {
   title: string;
   description?: string;
-  image?: ImageMetadata; // the link-preview picture; defaults to stop 1's first photo
   jsonLd?: Record<string, unknown>[]; // schema.org nodes for this page (see src/lib/seo.ts)
   noindex?: boolean; // keep the page out of search engines
   footer?: boolean; // stop and business pages end with their next-stop bar instead
@@ -22,7 +20,6 @@ const siteName = SITE_NAME;
 const {
   title,
   description = "A free self-guided walking tour of the Jewish businesses that once lined Main Street in Beacon, NY, with audio, historical photos and an interactive map.",
-  image,
   jsonLd = [],
   noindex = false,
   footer = true,
@@ -39,8 +36,10 @@ const pages: Record<string, MenuPage> = {
 const menuPage = pages[Astro.url.pathname];
 const fullTitle = title === siteName ? siteName : `${title} · ${siteName}`;
 const canonical = new URL(Astro.url.pathname, Astro.site);
-// Link previews (messages, social media, AI tools) show this picture.
-const share = await shareImage(image ?? (await getEntry("stops", "1"))!.data.photos[0].src);
+// Link previews (messages, social media, AI tools) show this page's share
+// card, or the home page's for pages without one (see src/lib/share-cards.ts).
+const cards = await shareCards();
+const card = cards.find((c) => c.path === Astro.url.pathname) ?? cards[0];
 // Structured data: the site and its two producers on every page, plus this
 // page's own nodes.
 const graph = noindex ? null : {
@@ -58,7 +57,8 @@ const graph = noindex ? null : {
     ...PRODUCERS.filter((p) => !jsonLd.some((n) => n["@id"] === p["@id"])),
     ...jsonLd,
   ],
-};// The "How this walk works" note on a first visit: off for now (Banu,
+};
+// The "How this walk works" note on a first visit: off for now (Banu,
 // 2026-12-04), to be decided after the Main Street test.
 const firstVisitNote = false;
 ---
@@ -76,9 +76,10 @@ const firstVisitNote = false;
     <meta property="og:title" content={title} />
     <meta property="og:description" content={description} />
     <meta property="og:url" content={canonical} />
-    <meta property="og:image" content={share.url} />
-    <meta property="og:image:width" content={String(share.width)} />
-    <meta property="og:image:height" content={String(share.height)} />
+    <meta property="og:image" content={abs(cardUrl(card.path))} />
+    <meta property="og:image:width" content="1200" />
+    <meta property="og:image:height" content="630" />
+    <meta property="og:image:alt" content={card.path === "/" ? siteName : `${card.title}, ${siteName}`} />
     <meta name="twitter:card" content="summary_large_image" />
     {graph && <script type="application/ld+json" set:html={JSON.stringify(graph).replace(/</g, "\\u003c")} />}
     <meta name="theme-color" content="#445265" /><!-- = --slate-600 -->

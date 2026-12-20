@@ -19,7 +19,9 @@
   "devDependencies": {
     "@astrojs/sitemap": "^3.7.7",
     "@babel/parser": "^8.1.5",
+    "@fontsource/lora": "^5.3.1",
     "@vite-pwa/astro": "^2.0.5",
+    "satori": "^0.67.1",
     "sharp": "^0.35.6"
   }
 }
