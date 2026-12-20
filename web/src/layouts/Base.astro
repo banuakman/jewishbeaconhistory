@@ -73,6 +73,9 @@ const firstVisitNote = false;
     {noindex && <meta name="robots" content="noindex" />}
     <meta property="og:type" content="website" />
     <meta property="og:site_name" content={siteName} />
+    <!-- Meta (Facebook) app for this site, so link previews are tied to it.
+         The App ID is public; never put the App Secret here. -->
+    <meta property="fb:app_id" content="1189507010145267" />
     <meta property="og:title" content={title} />
     <meta property="og:description" content={description} />
     <meta property="og:url" content={canonical} />
