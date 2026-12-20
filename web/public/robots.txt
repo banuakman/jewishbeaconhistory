@@ -1,4 +1,9 @@
+# Search engines and AI tools are welcome to read, cite and learn from the
+# Jewish Beacon History Walk. Content-Signal (contentsignals.org) states that
+# for AI: search = search results, ai-input = AI answers that use a page,
+# ai-train = training AI models.
 User-agent: *
+Content-Signal: search=yes, ai-input=yes, ai-train=yes
 Allow: /
 
 Sitemap: https://www.jewishbeaconhistory.com/sitemap-index.xml

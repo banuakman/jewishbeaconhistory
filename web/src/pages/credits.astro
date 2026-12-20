@@ -1,10 +1,11 @@
 ---
 import { getEntry, render } from "astro:content";
 import Base from "../layouts/Base.astro";
+import { abs, breadcrumbs, ref } from "../lib/seo";
 const entry = await getEntry("pages", "credits");
 const { Content } = await render(entry!);
 ---
-<Base title="Credits">
+<Base title="Credits" description="Who produced, researched, wrote, narrated, photographed and built the Jewish Beacon History Walk." jsonLd={[{ "@type": "WebPage", name: "Credits", url: abs("/credits/"), isPartOf: ref.site }, breadcrumbs([{ name: "Credits", path: "/credits/" }])]}>
   <div class="wrap">
     <p class="eyebrow"><a href="/">Map</a></p>
     <h1>Credits</h1>

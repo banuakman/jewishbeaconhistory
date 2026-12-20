@@ -11,6 +11,7 @@ import PlaceList from "../../../components/PlaceList.astro";
 import BottomBar from "../../../components/BottomBar.astro";
 import SplitPage from "../../../components/SplitPage.astro";
 import { established, walkMinutes } from "../../../lib/tour";
+import { abs, audioObject, breadcrumbs, imageObjects, ref, summary } from "../../../lib/seo";
 
 export async function getStaticPaths() {
   const stops = (await getCollection("stops")).sort((a, b) => a.data.number - b.data.number);
@@ -36,9 +37,24 @@ const places = [
   })),
   ...partners.map((p) => ({ href: `/${p.id}/`, name: p.data.title, thumb: p.data.photos[0]?.src })),
 ];
-const description = entry.body?.replace(/\s+/g, " ").trim().slice(0, 155);
+const description = summary(entry.body);
+const url = `/stops/${number}/`;
+const jsonLd = [
+  {
+    "@type": "TouristAttraction",
+    "@id": abs(`${url}#place`),
+    name: title,
+    url: abs(url),
+    description,
+    geo: { "@type": "GeoCoordinates", latitude: entry.data.lat, longitude: entry.data.lng },
+    containedInPlace: ref.beacon,
+    image: await imageObjects(photos),
+    ...(audio && { subjectOf: audioObject(audio, `Stop ${number}: ${title}`) }),
+  },
+  breadcrumbs([{ name: `Stop ${number}: ${title}`, path: url }]),
+];
 ---
-<Base title={`Stop ${number}: ${title}`} description={description} footer={false}>
+<Base title={`Stop ${number}: ${title}`} description={description} image={photos[0]?.src} jsonLd={jsonLd} footer={false}>
   <TopBar slot="header" backHref="/" backLabel="Map" label={`Stop ${number} of ${total}`} stop={number} />
   <SplitPage current={String(number)}>
     <p class="kicker desk-only">Stop {number} of {total}</p>
