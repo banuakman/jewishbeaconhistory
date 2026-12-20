@@ -9,6 +9,7 @@ import PhotoCarousel from "../../../components/PhotoCarousel.astro";
 import ListenRead from "../../../components/ListenRead.astro";
 import PlaceList from "../../../components/PlaceList.astro";
 import BottomBar from "../../../components/BottomBar.astro";
+import ShareButton from "../../../components/ShareButton.astro";
 import SplitPage from "../../../components/SplitPage.astro";
 import { established, walkMinutes } from "../../../lib/tour";
 import { abs, audioObject, breadcrumbs, imageObjects, ref, summary } from "../../../lib/seo";
@@ -54,12 +55,15 @@ const jsonLd = [
   breadcrumbs([{ name: `Stop ${number}: ${title}`, path: url }]),
 ];
 ---
-<Base title={`Stop ${number}: ${title}`} description={description} image={photos[0]?.src} jsonLd={jsonLd} footer={false}>
+<Base title={`Stop ${number}: ${title}`} description={description} jsonLd={jsonLd} footer={false}>
   <TopBar slot="header" backHref="/" backLabel="Map" label={`Stop ${number} of ${total}`} stop={number} />
   <SplitPage current={String(number)}>
     <p class="kicker desk-only">Stop {number} of {total}</p>
     <PhotoCarousel photos={photos} label={title} />
-    <h1>{title}</h1>
+    <div class="title-row">
+      <h1>{title}</h1>
+      <ShareButton title={`Stop ${number}: ${title}`} />
+    </div>
     <ListenRead file={audio} title={`Stop ${number}: ${title}`} id="stop" deskLabel="Listen to this stop">
       <Content />
     </ListenRead>

@@ -2,6 +2,7 @@
 // The design system on one page. Not linked from the menu and not indexed.
 import Base from "../layouts/Base.astro";
 import Button from "../components/Button.astro";
+import ShareButton from "../components/ShareButton.astro";
 import StopBadge from "../components/StopBadge.astro";
 import Card from "../components/Card.astro";
 import Notice from "../components/Notice.astro";
@@ -111,6 +112,13 @@ const contrast = [
       <Button size="small">Small</Button>
       <Button icon aria-label="Next photo">›</Button>
       <Button disabled>Disabled</Button>
+    </div>
+
+    <h2>Share button</h2>
+    <p>Beside the title on stop, business and partner pages, and on the home page. Opens the phone's share sheet, or copies the link where there is none.</p>
+    <div class="row">
+      <ShareButton title="Style guide" />
+      <ShareButton title="Style guide" label="Share the walk" />
     </div>
 
     <h2>Stop badges</h2>

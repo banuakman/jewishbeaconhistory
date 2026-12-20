@@ -29,6 +29,9 @@ const { current } = Astro.props;
   .stop { display: flex; flex-direction: column; min-height: calc(100dvh - var(--bar-h)); }
   .stop > :global(.bottom-bar) { margin-top: auto; }
   .stop :global(h1) { margin: var(--space-5) 0 0; font-size: 26px; line-height: 1.2; }
+  /* The title with its Share button beside it */
+  .stop > :global(.title-row) { margin-top: var(--space-5); }
+  .stop > :global(.title-row h1) { margin: 0; }
   .stop :global(section) { margin-bottom: var(--space-7); }
   .stop :global(h2) { margin: var(--space-6) 0 var(--space-2); font-size: 18px; }
   .stop > :global(.desk-only) { display: none; }
@@ -49,6 +52,8 @@ const { current } = Astro.props;
     .stop > :global(.kicker) { order: 0; margin: 0; font-size: 13px; letter-spacing: 0.06em; text-transform: uppercase; color: var(--color-text-muted); }
     .stop > :global(.kicker a) { margin-left: var(--space-2); text-transform: none; letter-spacing: normal; font-weight: var(--weight-medium); font-size: 14px; }
     .stop > :global(h1) { order: 1; margin: 6px 0 0; font-size: 36px; line-height: 1.15; }
+    .stop > :global(.title-row) { order: 1; margin-top: 6px; }
+    .stop > :global(.title-row h1) { margin: 0; font-size: 36px; line-height: 1.15; }
     .stop > :global(.carousel) { order: 2; margin-top: 20px; }
     .stop > :global(.bottom-bar) { margin-top: 30px; }
     .stop :global(section) { margin-bottom: 0; }

@@ -10,6 +10,7 @@ import { Image } from "astro:assets";
 import Base from "../layouts/Base.astro";
 import TourMap from "../components/TourMap.astro";
 import StopBadge from "../components/StopBadge.astro";
+import ShareButton from "../components/ShareButton.astro";
 import OfflineDownload from "../components/OfflineDownload.astro";
 import { walkMinutes } from "../lib/tour";
 import { SITE_NAME, abs, ref } from "../lib/seo";
@@ -63,6 +64,7 @@ const jsonLd = [
         <p class="actions">
           <a class="button primary" href="/stops/1/">Start at stop 1</a>
           <a class="button" href="/businesses/">Browse the businesses</a>
+          <ShareButton title="Jewish Beacon History Walk" label="Share the walk" />
         </p>
       </header>
 
@@ -101,6 +103,8 @@ const jsonLd = [
         <button type="button" class="more-toggle" aria-expanded="false" aria-controls="about-text" data-about-toggle hidden>
           Read more about the walk
         </button>
+        <!-- Phone only: on desktop it sits with the buttons under the intro -->
+        <p class="share-walk"><ShareButton title="Jewish Beacon History Walk" label="Share the walk" /></p>
       </section>
     </div>
   </div>
@@ -180,6 +184,7 @@ const jsonLd = [
   .collapsible:not(.open) .prose :global(p:not(:first-child)) { display: none; }
   .more-toggle { display: inline-flex; align-items: center; min-height: var(--tap-target); margin-top: 6px; padding: 0; border: 0; background: none; color: var(--color-link, var(--color-chrome)); font: inherit; font-weight: var(--weight-medium); font-size: 15px; text-decoration: underline; cursor: pointer; }
   .more-toggle[hidden] { display: none; }
+  .share-walk { margin: 6px 0 0 -1.1rem; } /* the button's own side padding */
 
   /* "Start at stop 1", pinned to the bottom on a phone. */
   .start-strip {
@@ -201,6 +206,7 @@ const jsonLd = [
     .panel { display: flex; flex-direction: column; flex: 999 1 560px; min-width: 0; max-width: 820px; box-sizing: border-box; padding: 32px 40px 40px; }
     .head h1 { position: static; width: auto; height: auto; overflow: visible; clip: auto; white-space: normal; }
     .kicker { display: block; }
+    .share-walk { display: none; }
     .actions { display: flex; flex-wrap: wrap; gap: 12px; margin: 22px 0 0; }
     .actions .button { min-height: 48px; padding: 0 22px; font-size: 16px; }
     .actions .button:not(.primary) { border: 1.5px solid var(--color-chrome); background: none; color: var(--color-chrome); }

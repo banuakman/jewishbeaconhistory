@@ -28,6 +28,11 @@ a:hover { color: var(--color-link-hover); }
 img { max-width: 100%; height: auto; display: block; }
 h1, h2, h3 { font-family: var(--font-serif); font-weight: var(--weight-heading); line-height: var(--leading-tight); color: var(--color-heading); }
 h1 { font-size: var(--text-2xl); margin: 0 0 var(--space-2); }
+/* A page title with its Share button beside it (stop, business, partner pages) */
+.title-row { display: flex; align-items: flex-start; gap: var(--space-2); }
+.title-row h1 { flex: 1; min-width: 0; }
+/* Line the button up with the title's first line; its own padding sits in the margin. */
+.title-row .share { margin: -0.3rem calc(-1 * var(--space-3)) 0 0; }
 h2 { font-size: var(--text-xl); margin: var(--space-7) 0 var(--space-2); }
 
 /* ---- Layout ---- */
